@@ -30,18 +30,6 @@ namespace MovieApi.Controllers
             return actors.Select(DtoMapper.ActorToDetailedDto).ToList();
         }
 
-        [HttpGet("/detailed")]
-        public async Task<ActionResult<IEnumerable<ActorDetailedDto>>> GetActorDetailed()
-        {
-            var actors = await _context
-                .Actors.AsNoTracking()
-                .Include(actor => actor.Movies)
-                    .ThenInclude(movie => movie.Genres)
-                .ToListAsync();
-
-            return actors.Select(DtoMapper.ActorToDetailedDto).ToList();
-        }
-
         // GET: api/Actor/5
         [HttpGet("{id}")]
         public async Task<ActionResult<ActorDto>> GetActor(int id)
@@ -91,7 +79,7 @@ namespace MovieApi.Controllers
         // POST: api/Actor
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<Actor>> PostActor(Actor actor)
+        public async Task<ActionResult<ActorDto>> PostActor(Actor actor)
         {
             _context.Actors.Add(actor);
             await _context.SaveChangesAsync();

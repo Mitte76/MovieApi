@@ -70,7 +70,7 @@ namespace MovieApi.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ReviewDto>> PostReview(CreateReviewDto reviewDto)
+        public async Task<ActionResult<ReviewDto>> PostReview(ReviewCreateDto reviewDto)
         {
             var movie = await _context.Movies.FindAsync(reviewDto.MovieId);
 

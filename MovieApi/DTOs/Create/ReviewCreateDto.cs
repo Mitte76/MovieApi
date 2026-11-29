@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MovieApi.DTOs.Create
 {
-    public class CreateReviewDto
+    public class ReviewCreateDto
     {
         [Range(1, int.MaxValue)]
         public int MovieId { get; set; }

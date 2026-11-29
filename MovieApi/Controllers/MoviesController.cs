@@ -78,6 +78,30 @@ namespace MovieApi.Controllers
             return movieDto;
         }
 
+        // GET: api/Movie/5
+        [HttpGet("{id}/details")]
+        public async Task<ActionResult<DetailsDto>> GetMovieDetails(int id)
+        {
+            var movie = await _context
+                .Movies.AsNoTracking()
+                .Include(movie => movie.Details)
+                .FirstOrDefaultAsync(movie => movie.Id == id);
+
+            if (movie == null || movie.Details == null)
+            {
+                return NotFound();
+            }
+            MovieDto movieDto = DtoMapper.MovieToDto(movie);
+            DetailsDto detailsDto = new DetailsDto
+            {
+                Budget = movie.Details.Budget,
+                Synopsis = movie.Details.Synopsis,
+                Language = movie.Details.Language,
+            };
+
+            return detailsDto;
+        }
+
         // PUT: api/Movie/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMovie(int id, UpdateMovieDto dtoMovie)
@@ -163,7 +187,7 @@ namespace MovieApi.Controllers
         // POST: api/Movie
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<MovieDto>> PostMovie(CreateMovieDto dtoMovie)
+        public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dtoMovie)
         {
             var genreIds = dtoMovie.GenreIds.Distinct().ToArray();
             var genres = await _context
