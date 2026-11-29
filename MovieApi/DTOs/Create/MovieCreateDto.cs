@@ -6,12 +6,15 @@ namespace MovieApi.DTOs.Create
     public class MovieCreateDto
     {
         [Required]
+        [StringLength(200)]
         public string Title { get; set; } = string.Empty;
 
         [Required]
+        [RegularExpression(@"^\d{4}$", ErrorMessage = "Year must contain exactly four digits.")]
         public string Year { get; set; } = string.Empty;
 
         [Required]
+        [StringLength(20)]
         public string Duration { get; set; } = string.Empty;
 
         public ICollection<int> GenreIds { get; set; } = [];

@@ -45,9 +45,9 @@ namespace MovieApi.Controllers
 
             if (!string.IsNullOrWhiteSpace(actor))
             {
-                var actorFilter = $"%{actor.Trim()}%";
+                var actorFilter = actor.Trim();
                 query = query.Where(movie =>
-                    movie.Actors.Any(movieActor => EF.Functions.Like(movieActor.Name, actorFilter))
+                    movie.Actors.Any(movieActor => movieActor.Name == actorFilter)
                 );
             }
 
