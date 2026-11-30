@@ -264,6 +264,24 @@ namespace MovieApi.Controllers
         public Task<ActionResult<MovieActorDto>> AddActorToMovie(int movieId, int actorId) =>
             AddMovieActorAsync(movieId, actorId, null);
 
+        [HttpPut("{movieId:int}/actors/{actorId:int}")]
+        public async Task<IActionResult> UpdateMovieActorRole(
+            int movieId,
+            int actorId,
+            MovieActorUpdateDto dto
+        )
+        {
+            var movieActor = await _context.MovieActors.FindAsync(movieId, actorId);
+            if (movieActor is null)
+            {
+                return NotFound();
+            }
+
+            movieActor.Role = dto.Role;
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
         private async Task<ActionResult<MovieActorDto>> AddMovieActorAsync(
             int movieId,
             int actorId,
