@@ -21,6 +21,7 @@ namespace MovieApi.Controllers
         public async Task<ActionResult<IEnumerable<MovieDetailedDto>>> GetMovie(
             [FromQuery] bool showDetails = false,
             [FromQuery] bool showReviews = false,
+            [FromQuery] bool showActors = false,
             [FromQuery] bool showRoles = false,
             [FromQuery] bool showGenre = false,
             [FromQuery] bool showAll = false,
@@ -72,7 +73,7 @@ namespace MovieApi.Controllers
             {
                 query = query
                     .Include(movie => movie.MovieActors)
-                    .ThenInclude(movieActor => movieActor.Actor);
+                        .ThenInclude(movieActor => movieActor.Actor);
             }
 
             if (includeGenre)
@@ -82,7 +83,17 @@ namespace MovieApi.Controllers
 
             var movies = await query.ToListAsync();
 
-            return movies.Select(DtoMapper.MovieToDetailedDto).ToList();
+            return movies
+                .Select(movie =>
+                    DtoMapper.MovieToDetailedDto(
+                        movie,
+                        includeRoles,
+                        includeDetails,
+                        includeGenre,
+                        includeReviews
+                    )
+                )
+                .ToList();
         }
 
         // GET: api/Movies/5
@@ -117,7 +128,7 @@ namespace MovieApi.Controllers
             {
                 query = query
                     .Include(movie => movie.MovieActors)
-                    .ThenInclude(movieActor => movieActor.Actor);
+                        .ThenInclude(movieActor => movieActor.Actor);
             }
 
             if (includeGenre)
@@ -132,7 +143,13 @@ namespace MovieApi.Controllers
                 return NotFound();
             }
 
-            MovieDetailedDto movieDetailedDto = DtoMapper.MovieToDetailedDto(movie);
+            MovieDetailedDto movieDetailedDto = DtoMapper.MovieToDetailedDto(
+                movie,
+                includeRoles,
+                includeDetails,
+                includeGenre,
+                includeReviews
+            );
 
             return movieDetailedDto;
         }
