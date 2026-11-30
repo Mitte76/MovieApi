@@ -26,19 +26,25 @@ namespace MovieApi.Mapping
                 Duration = movie.Duration,
                 Title = movie.Title,
                 Genres = movie.Genres.Select(GenreToDto).ToList(),
-
-                Details = movie.Details is null
-                    ? null
-                    : new DetailsDto
-                    {
-                        Budget = movie.Details.Budget,
-                        Synopsis = movie.Details.Synopsis,
-                        Language = movie.Details.Language,
-                    },
-
+                Details = MovieDetailsToDto(movie.Details),
                 Reviews = movie.Reviews.Select(ReviewToDto).ToList(),
                 Actors = movie.MovieActors.Select(movieActor => ActorToDto(movieActor.Actor)).ToList(),
                 MovieActors = movie.MovieActors.Select(MovieActorToDto).ToList(),
+            };
+        }
+
+        public static DetailsDto? MovieDetailsToDto(MovieDetails? details)
+        {
+            if (details is null)
+            {
+                return null;
+            }
+
+            return new DetailsDto
+            {
+                Budget = details.Budget,
+                Synopsis = details.Synopsis,
+                Language = details.Language,
             };
         }
 

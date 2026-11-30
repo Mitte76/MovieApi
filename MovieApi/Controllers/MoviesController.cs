@@ -15,7 +15,8 @@ namespace MovieApi.Controllers
     {
         private readonly MovieApiContext _context = context;
 
-        // GET: api/Movies?details=true&reviews=true&actors=true&genre=true
+        // GET: api/Movies?showAll=true
+        // GET: api/Movies?showRoles=true&showReviews=true&genre=Crime&year=1992&actor=Harvey%20Keitel
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MovieDetailedDto>>> GetMovie(
             [FromQuery] bool showDetails = false,
