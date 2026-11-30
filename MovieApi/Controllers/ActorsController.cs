@@ -25,12 +25,14 @@ namespace MovieApi.Controllers
             {
                 query = query
                     .Include(actor => actor.MovieActors)
-                    .ThenInclude(movieActor => movieActor.Movie)
-                    .ThenInclude(movie => movie.Genres);
+                        .ThenInclude(movieActor => movieActor.Movie)
+                            .ThenInclude(movie => movie.Genres);
             }
             var actors = await query.ToListAsync();
 
-            return actors.Select(DtoMapper.ActorToDetailedDto).ToList();
+            return actors
+                .Select(actor => DtoMapper.ActorToDetailedDto(actor, includeMovies))
+                .ToList();
         }
 
         // GET: api/Actor/5
