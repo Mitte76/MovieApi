@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Data;
-using MovieAPI.Data.Seed;
 
 namespace MovieApi
 {
@@ -24,8 +23,8 @@ namespace MovieApi
 
             using (var scope = app.Services.CreateScope())
             {
-                var context =
-                scope.ServiceProvider.GetRequiredService<MovieApiContext>();
+                var context = scope.ServiceProvider.GetRequiredService<MovieApiContext>();
+                //await context.Database.MigrateAsync();
                 await DbSeeder.SeedAsync(context);
             }
 

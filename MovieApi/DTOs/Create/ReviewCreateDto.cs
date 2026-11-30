@@ -1,19 +1,21 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace MovieApi.DTOs.Movies.Read
+namespace MovieApi.DTOs.Create
 {
-    public class ReviewDto
+    public class ReviewCreateDto
     {
-        public int Id { get; set; }
+        [Range(1, int.MaxValue)]
+        public int MovieId { get; set; }
 
         [Range(1, 5)]
         public int Rating { get; set; }
 
         [Required]
+        [StringLength(100)]
         public string ReviewerName { get; set; } = string.Empty;
 
         [Required]
+        [StringLength(2000)]
         public string Comment { get; set; } = string.Empty;
-
     }
 }

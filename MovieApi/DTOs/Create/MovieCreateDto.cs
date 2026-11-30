@@ -1,21 +1,25 @@
 using System.ComponentModel.DataAnnotations;
+using MovieApi.DTOs.Read;
 
-namespace MovieApi.DTOs.Movies.Create
+namespace MovieApi.DTOs.Create
 {
-    public class CreateMovieDto
+    public class MovieCreateDto
     {
         [Required]
+        [StringLength(200)]
         public string Title { get; set; } = string.Empty;
 
         [Required]
+        [RegularExpression(@"^\d{4}$", ErrorMessage = "Year must contain exactly four digits.")]
         public string Year { get; set; } = string.Empty;
 
         [Required]
+        [StringLength(20)]
         public string Duration { get; set; } = string.Empty;
 
         public ICollection<int> GenreIds { get; set; } = [];
         public ICollection<int> ActorIds { get; set; } = [];
-        public ICollection<CreateReviewDto> Reviews { get; set; } = [];
-        public CreateMovieDetailsDto? Details { get; set; }
+        public ICollection<ReviewCreateDto> Reviews { get; set; } = [];
+        public DetailsDto? Details { get; set; }
     }
 }
