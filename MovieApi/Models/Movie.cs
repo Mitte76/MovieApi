@@ -20,8 +20,6 @@ namespace MovieApi.Models
         public ICollection<Genre> Genres { get; set; } = [];
         public MovieDetails? Details { get; set; }
         public ICollection<Review> Reviews { get; set; } = [];
-
-        //public ICollection<Actor> Actors { get; set; } = [];
-        public ICollection<Role> Roles { get; set; } = [];
+        public ICollection<MovieActor> MovieActors { get; set; } = [];
     }
 }

@@ -8,7 +8,7 @@ namespace MovieApi.Data
         public DbSet<Review> Reviews { get; set; } = default!;
         public DbSet<Actor> Actors { get; set; } = default!;
         public DbSet<Movie> Movies { get; set; }
-        public DbSet<Role> Roles { get; set; } = default!;
+        public DbSet<MovieActor> MovieActors { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -28,23 +28,25 @@ namespace MovieApi.Data
                     t.HasCheckConstraint("CK_Review_Rating", "[Rating] >= 1 AND [Rating] <= 5")
                 );
 
-            modelBuilder
-                .Entity<Role>()
-                .HasOne(role => role.Movie)
-                .WithMany(movie => movie.Roles)
-                .HasForeignKey(role => role.MovieId);
+            modelBuilder.Entity<MovieActor>().HasKey(movieActor => new
+            {
+                movieActor.MovieId,
+                movieActor.ActorId,
+            });
+
+            modelBuilder.Entity<MovieActor>().Property(movieActor => movieActor.Role).HasMaxLength(100);
 
             modelBuilder
-                .Entity<Role>()
-                .HasOne(role => role.Actor)
-                .WithMany(actor => actor.Roles)
-                .HasForeignKey(role => role.ActorId);
+                .Entity<MovieActor>()
+                .HasOne(movieActor => movieActor.Movie)
+                .WithMany(movie => movie.MovieActors)
+                .HasForeignKey(movieActor => movieActor.MovieId);
 
-            //modelBuilder
-            //    .Entity<Movie>()
-            //    .HasMany(m => m.Actors)
-            //    .WithMany(a => a.Movies)
-            //    .UsingEntity("MovieActor");
+            modelBuilder
+                .Entity<MovieActor>()
+                .HasOne(movieActor => movieActor.Actor)
+                .WithMany(actor => actor.MovieActors)
+                .HasForeignKey(movieActor => movieActor.ActorId);
 
             base.OnModelCreating(modelBuilder);
         }

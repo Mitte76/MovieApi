@@ -84,7 +84,7 @@ namespace MovieApi.Data
                 ["Monty Python's Life of Brian"] = ["Graham Chapman", "John Cleese", "Eric Idle"],
                 ["Django Unchained"] = ["Jamie Foxx", "Christoph Waltz"],
             };
-            var seededCharacterNames = new Dictionary<(string Movie, string Actor), string>
+            var seededRoles = new Dictionary<(string Movie, string Actor), string>
             {
                 [("De hänsynslösa (Reservoir Dogs)", "Harvey Keitel")] = "Mr. White",
                 [("De hänsynslösa (Reservoir Dogs)", "Tim Roth")] = "Mr. Orange",
@@ -103,7 +103,7 @@ namespace MovieApi.Data
 
             var existingSeededMovies = await context
                 .Movies.Include(movie => movie.Genres)
-                .Include(movie => movie.Roles)
+                .Include(movie => movie.MovieActors)
                 .Where(movie => seededMovieGenres.Keys.Contains(movie.Title))
                 .ToListAsync();
 
@@ -119,23 +119,23 @@ namespace MovieApi.Data
                 {
                     var actorId = actorsByName[actorName].Id;
 
-                    var actorRoles = movie.Roles.Where(role => role.ActorId == actorId).ToList();
+                    var movieActor = movie.MovieActors.SingleOrDefault(link =>
+                        link.ActorId == actorId
+                    );
 
-                    if (actorRoles.Count == 1 && actorRoles[0].CharacterName == null)
+                    if (movieActor is null)
                     {
-                        actorRoles[0].CharacterName = seededCharacterNames[
-                            (movie.Title, actorName)
-                        ];
-                    }
-                    else if (actorRoles.Count == 0)
-                    {
-                        movie.Roles.Add(
-                            new Role
+                        movie.MovieActors.Add(
+                            new MovieActor
                             {
                                 ActorId = actorId,
-                                CharacterName = seededCharacterNames[(movie.Title, actorName)],
+                                Role = seededRoles[(movie.Title, actorName)],
                             }
                         );
+                    }
+                    else if (string.IsNullOrWhiteSpace(movieActor.Role))
+                    {
+                        movieActor.Role = seededRoles[(movie.Title, actorName)];
                     }
                 }
             }
@@ -165,13 +165,11 @@ namespace MovieApi.Data
                         Language = "Engelska",
                         Budget = "$1.2–3 million",
                     },
-                    Roles = seededMovieActors["De hänsynslösa (Reservoir Dogs)"]
-                        .Select(name => new Role
+                    MovieActors = seededMovieActors["De hänsynslösa (Reservoir Dogs)"]
+                        .Select(name => new MovieActor
                         {
                             ActorId = actorsByName[name].Id,
-                            CharacterName = seededCharacterNames[
-                                ("De hänsynslösa (Reservoir Dogs)", name)
-                            ],
+                            Role = seededRoles[("De hänsynslösa (Reservoir Dogs)", name)],
                         })
                         .ToList(),
 
@@ -201,13 +199,11 @@ namespace MovieApi.Data
                         Budget = "$4 million",
                     },
 
-                    Roles = seededMovieActors["Monty Python's Life of Brian"]
-                        .Select(name => new Role
+                    MovieActors = seededMovieActors["Monty Python's Life of Brian"]
+                        .Select(name => new MovieActor
                         {
                             ActorId = actorsByName[name].Id,
-                            CharacterName = seededCharacterNames[
-                                ("Monty Python's Life of Brian", name)
-                            ],
+                            Role = seededRoles[("Monty Python's Life of Brian", name)],
                         })
                         .ToList(),
 
@@ -238,11 +234,11 @@ namespace MovieApi.Data
                         Language = "Engelska",
                         Budget = "$4 million",
                     },
-                    Roles = seededMovieActors["Django Unchained"]
-                        .Select(name => new Role
+                    MovieActors = seededMovieActors["Django Unchained"]
+                        .Select(name => new MovieActor
                         {
                             ActorId = actorsByName[name].Id,
-                            CharacterName = seededCharacterNames[("Django Unchained", name)],
+                            Role = seededRoles[("Django Unchained", name)],
                         })
                         .ToList(),
 

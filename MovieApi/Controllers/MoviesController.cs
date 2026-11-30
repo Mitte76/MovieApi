@@ -47,7 +47,7 @@ namespace MovieApi.Controllers
             {
                 var actorFilter = actor.Trim();
                 query = query.Where(movie =>
-                    movie.Roles.Any(role => role.Actor.Name == actorFilter)
+                    movie.MovieActors.Any(movieActor => movieActor.Actor.Name == actorFilter)
                 );
             }
 
@@ -69,7 +69,9 @@ namespace MovieApi.Controllers
 
             if (includeRoles)
             {
-                query = query.Include(movie => movie.Roles).ThenInclude(role => role.Actor);
+                query = query
+                    .Include(movie => movie.MovieActors)
+                    .ThenInclude(movieActor => movieActor.Actor);
             }
 
             if (includeGenre)
@@ -112,7 +114,9 @@ namespace MovieApi.Controllers
 
             if (includeRoles)
             {
-                query = query.Include(movie => movie.Roles).ThenInclude(role => role.Actor);
+                query = query
+                    .Include(movie => movie.MovieActors)
+                    .ThenInclude(movieActor => movieActor.Actor);
             }
 
             if (includeGenre)
@@ -140,8 +144,8 @@ namespace MovieApi.Controllers
                 .Movies.AsNoTracking()
                 .Include(movie => movie.Details)
                 .Include(movie => movie.Reviews)
-                .Include(movie => movie.Roles)
-                    .ThenInclude(role => role.Actor)
+                .Include(movie => movie.MovieActors)
+                    .ThenInclude(movieActor => movieActor.Actor)
                 .Include(movie => movie.Genres)
                 .FirstOrDefaultAsync(movie => movie.Id == id);
 
@@ -160,8 +164,8 @@ namespace MovieApi.Controllers
         {
             var movie = await _context
                 .Movies.Include(movie => movie.Genres)
-                .Include(movie => movie.Roles)
-                    .ThenInclude(role => role.Actor)
+                .Include(movie => movie.MovieActors)
+                    .ThenInclude(movieActor => movieActor.Actor)
                 .Include(movie => movie.Details)
                 .FirstOrDefaultAsync(movie => movie.Id == id);
 
@@ -208,17 +212,17 @@ namespace MovieApi.Controllers
             movie.Duration = dtoMovie.Duration;
             movie.Genres = genres;
 
-            var rolesToRemove = movie
-                .Roles.Where(role => !actorIds.Contains(role.ActorId))
+            var movieActorsToRemove = movie
+                .MovieActors.Where(movieActor => !actorIds.Contains(movieActor.ActorId))
                 .ToList();
 
-            _context.Roles.RemoveRange(rolesToRemove);
+            _context.MovieActors.RemoveRange(movieActorsToRemove);
 
             foreach (var actorId in actorIds)
             {
-                if (!movie.Roles.Any(role => role.ActorId == actorId))
+                if (!movie.MovieActors.Any(movieActor => movieActor.ActorId == actorId))
                 {
-                    movie.Roles.Add(new Role { ActorId = actorId });
+                    movie.MovieActors.Add(new MovieActor { ActorId = actorId });
                 }
             }
             if (dtoMovie.Details is null)
@@ -247,6 +251,60 @@ namespace MovieApi.Controllers
 
             await _context.SaveChangesAsync();
             return NoContent();
+        }
+
+        [HttpPost("{movieId:int}/actors")]
+        public Task<ActionResult<MovieActorDto>> AddActorToMovie(
+            int movieId,
+            MovieActorCreateDto dto
+        ) => AddMovieActorAsync(movieId, dto.ActorId, dto.Role);
+
+        [HttpPost("{movieId:int}/actors/{actorId:int}")]
+        public Task<ActionResult<MovieActorDto>> AddActorToMovie(int movieId, int actorId) =>
+            AddMovieActorAsync(movieId, actorId, null);
+
+        private async Task<ActionResult<MovieActorDto>> AddMovieActorAsync(
+            int movieId,
+            int actorId,
+            string? role
+        )
+        {
+            var movie = await _context.Movies.FindAsync(movieId);
+            if (movie is null)
+            {
+                return NotFound($"Movie {movieId} was not found.");
+            }
+
+            var actor = await _context.Actors.FindAsync(actorId);
+            if (actor is null)
+            {
+                return NotFound($"Actor {actorId} was not found.");
+            }
+
+            var existingLink = await _context.MovieActors.AnyAsync(movieActor =>
+                movieActor.MovieId == movieId && movieActor.ActorId == actorId
+            );
+            if (existingLink)
+            {
+                return Conflict("This actor is already linked to the movie.");
+            }
+
+            var movieActor = new MovieActor
+            {
+                MovieId = movieId,
+                ActorId = actor.Id,
+                Role = role,
+                Actor = actor,
+            };
+
+            _context.MovieActors.Add(movieActor);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction(
+                nameof(GetMovie),
+                new { id = movieId },
+                DtoMapper.MovieActorToDto(movieActor)
+            );
         }
 
         // POST: api/Movies
@@ -293,7 +351,9 @@ namespace MovieApi.Controllers
                 Duration = dtoMovie.Duration,
                 Title = dtoMovie.Title,
                 Genres = genres,
-                Roles = actors.Select(actor => new Role { ActorId = actor.Id }).ToList(),
+                MovieActors = actors
+                    .Select(actor => new MovieActor { ActorId = actor.Id })
+                    .ToList(),
                 Reviews = dtoMovie
                     .Reviews.Select(review => new Review
                     {

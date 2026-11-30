@@ -14,6 +14,7 @@ namespace MovieApi.DTOs.Read
         public ICollection<GenreDto> Genres { get; set; } = [];
         public DetailsDto? Details { get; set; }
         public ICollection<ReviewDto> Reviews { get; set; } = [];
-        public ICollection<RoleDto> Roles { get; set; } = [];
+        public ICollection<ActorDto> Actors { get; set; } = [];
+        public ICollection<MovieActorDto> MovieActors { get; set; } = [];
     }
 }

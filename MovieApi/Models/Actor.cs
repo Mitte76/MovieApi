@@ -17,7 +17,6 @@ namespace MovieApi.Models
         [StringLength(100)]
         public string Name { get; set; } = string.Empty;
 
-        //public ICollection<Movie> Movies { get; set; } = new List<Movie>();
-        public ICollection<Role> Roles { get; set; } = [];
+        public ICollection<MovieActor> MovieActors { get; set; } = [];
     }
 }

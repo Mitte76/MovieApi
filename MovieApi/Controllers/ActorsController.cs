@@ -24,9 +24,9 @@ namespace MovieApi.Controllers
             if (includeMovies)
             {
                 query = query
-                    .Include(actor => actor.Roles)
-                        .ThenInclude(role => role.Movie)
-                            .ThenInclude(movie => movie.Genres);
+                    .Include(actor => actor.MovieActors)
+                    .ThenInclude(movieActor => movieActor.Movie)
+                    .ThenInclude(movie => movie.Genres);
             }
             var actors = await query.ToListAsync();
 

@@ -103,6 +103,25 @@ namespace MovieApi.Migrations
                     b.ToTable("Movies");
                 });
 
+            modelBuilder.Entity("MovieApi.Models.MovieActor", b =>
+                {
+                    b.Property<int>("MovieId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ActorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("MovieId", "ActorId");
+
+                    b.HasIndex("ActorId");
+
+                    b.ToTable("MovieActors");
+                });
+
             modelBuilder.Entity("MovieApi.Models.MovieDetails", b =>
                 {
                     b.Property<int>("Id")
@@ -171,33 +190,6 @@ namespace MovieApi.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MovieApi.Models.Role", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("ActorId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("CharacterName")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("MovieId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ActorId");
-
-                    b.HasIndex("MovieId");
-
-                    b.ToTable("Roles");
-                });
-
             modelBuilder.Entity("GenreMovie", b =>
                 {
                     b.HasOne("MovieApi.Models.Genre", null)
@@ -211,6 +203,25 @@ namespace MovieApi.Migrations
                         .HasForeignKey("MoviesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MovieApi.Models.MovieActor", b =>
+                {
+                    b.HasOne("MovieApi.Models.Actor", "Actor")
+                        .WithMany("MovieActors")
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MovieApi.Models.Movie", "Movie")
+                        .WithMany("MovieActors")
+                        .HasForeignKey("MovieId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Movie");
                 });
 
             modelBuilder.Entity("MovieApi.Models.MovieDetails", b =>
@@ -235,37 +246,18 @@ namespace MovieApi.Migrations
                     b.Navigation("Movie");
                 });
 
-            modelBuilder.Entity("MovieApi.Models.Role", b =>
-                {
-                    b.HasOne("MovieApi.Models.Actor", "Actor")
-                        .WithMany("Roles")
-                        .HasForeignKey("ActorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MovieApi.Models.Movie", "Movie")
-                        .WithMany("Roles")
-                        .HasForeignKey("MovieId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Actor");
-
-                    b.Navigation("Movie");
-                });
-
             modelBuilder.Entity("MovieApi.Models.Actor", b =>
                 {
-                    b.Navigation("Roles");
+                    b.Navigation("MovieActors");
                 });
 
             modelBuilder.Entity("MovieApi.Models.Movie", b =>
                 {
                     b.Navigation("Details");
 
-                    b.Navigation("Reviews");
+                    b.Navigation("MovieActors");
 
-                    b.Navigation("Roles");
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }

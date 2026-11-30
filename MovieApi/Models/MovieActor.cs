@@ -10,8 +10,7 @@ namespace MovieApi.Models
         public int ActorId { get; set; }
         public Actor Actor { get; set; } = null!;
 
-        [Required]
         [StringLength(100)]
-        public string CharacterName { get; set; } = string.Empty;
+        public string? Role { get; set; }
     }
 }
