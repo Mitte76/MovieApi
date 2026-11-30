@@ -20,7 +20,7 @@ namespace MovieApi.Controllers
         public async Task<ActionResult<IEnumerable<MovieDetailedDto>>> GetMovie(
             [FromQuery] bool showDetails = false,
             [FromQuery] bool showReviews = false,
-            [FromQuery] bool showActors = false,
+            [FromQuery] bool showRoles = false,
             [FromQuery] bool showGenre = false,
             [FromQuery] bool showAll = false,
             [FromQuery] string? genre = null,
@@ -30,7 +30,7 @@ namespace MovieApi.Controllers
         {
             var includeDetails = showDetails || showAll;
             var includeReviews = showReviews || showAll;
-            var includeActors = showActors || showAll;
+            var includeRoles = showRoles || showAll;
             var includeGenre = showGenre || showAll;
 
             IQueryable<Movie> query = _context.Movies.AsNoTracking();
@@ -47,7 +47,7 @@ namespace MovieApi.Controllers
             {
                 var actorFilter = actor.Trim();
                 query = query.Where(movie =>
-                    movie.Actors.Any(movieActor => movieActor.Name == actorFilter)
+                    movie.Roles.Any(role => role.Actor.Name == actorFilter)
                 );
             }
 
@@ -67,9 +67,9 @@ namespace MovieApi.Controllers
                 query = query.Include(movie => movie.Reviews);
             }
 
-            if (includeActors)
+            if (includeRoles)
             {
-                query = query.Include(movie => movie.Actors);
+                query = query.Include(movie => movie.Roles).ThenInclude(role => role.Actor);
             }
 
             if (includeGenre)
@@ -88,14 +88,14 @@ namespace MovieApi.Controllers
             int id,
             [FromQuery] bool showDetails = false,
             [FromQuery] bool showReviews = false,
-            [FromQuery] bool showActors = false,
+            [FromQuery] bool showRoles = false,
             [FromQuery] bool showGenre = false,
             [FromQuery] bool showAll = false
         )
         {
             var includeDetails = showDetails || showAll;
             var includeReviews = showReviews || showAll;
-            var includeActors = showActors || showAll;
+            var includeRoles = showRoles || showAll;
             var includeGenre = showGenre || showAll;
 
             IQueryable<Movie> query = _context.Movies.AsNoTracking();
@@ -110,9 +110,9 @@ namespace MovieApi.Controllers
                 query = query.Include(movie => movie.Reviews);
             }
 
-            if (includeActors)
+            if (includeRoles)
             {
-                query = query.Include(movie => movie.Actors);
+                query = query.Include(movie => movie.Roles).ThenInclude(role => role.Actor);
             }
 
             if (includeGenre)
@@ -140,7 +140,8 @@ namespace MovieApi.Controllers
                 .Movies.AsNoTracking()
                 .Include(movie => movie.Details)
                 .Include(movie => movie.Reviews)
-                .Include(movie => movie.Actors)
+                .Include(movie => movie.Roles)
+                    .ThenInclude(role => role.Actor)
                 .Include(movie => movie.Genres)
                 .FirstOrDefaultAsync(movie => movie.Id == id);
 
@@ -159,7 +160,8 @@ namespace MovieApi.Controllers
         {
             var movie = await _context
                 .Movies.Include(movie => movie.Genres)
-                .Include(movie => movie.Actors)
+                .Include(movie => movie.Roles)
+                    .ThenInclude(role => role.Actor)
                 .Include(movie => movie.Details)
                 .FirstOrDefaultAsync(movie => movie.Id == id);
 
@@ -205,8 +207,20 @@ namespace MovieApi.Controllers
             movie.Year = dtoMovie.Year;
             movie.Duration = dtoMovie.Duration;
             movie.Genres = genres;
-            movie.Actors = actors;
 
+            var rolesToRemove = movie
+                .Roles.Where(role => !actorIds.Contains(role.ActorId))
+                .ToList();
+
+            _context.Roles.RemoveRange(rolesToRemove);
+
+            foreach (var actorId in actorIds)
+            {
+                if (!movie.Roles.Any(role => role.ActorId == actorId))
+                {
+                    movie.Roles.Add(new Role { ActorId = actorId });
+                }
+            }
             if (dtoMovie.Details is null)
             {
                 if (movie.Details is not null)
@@ -279,7 +293,7 @@ namespace MovieApi.Controllers
                 Duration = dtoMovie.Duration,
                 Title = dtoMovie.Title,
                 Genres = genres,
-                Actors = actors,
+                Roles = actors.Select(actor => new Role { ActorId = actor.Id }).ToList(),
                 Reviews = dtoMovie
                     .Reviews.Select(review => new Review
                     {

@@ -13,13 +13,7 @@ namespace MovieApi.Mapping
                 Year = movie.Year,
                 Duration = movie.Duration,
                 Title = movie.Title,
-                Genres = movie
-                    .Genres.Select(genre => new GenreDto
-                    {
-                        Id = genre.Id,
-                        GenreName = genre.GenreName,
-                    })
-                    .ToList(),
+                Genres = movie.Genres.Select(GenreToDto).ToList(),
             };
         }
 
@@ -31,13 +25,7 @@ namespace MovieApi.Mapping
                 Year = movie.Year,
                 Duration = movie.Duration,
                 Title = movie.Title,
-                Genres = movie
-                    .Genres.Select(genre => new GenreDto
-                    {
-                        Id = genre.Id,
-                        GenreName = genre.GenreName,
-                    })
-                    .ToList(),
+                Genres = movie.Genres.Select(GenreToDto).ToList(),
 
                 Details = movie.Details is null
                     ? null
@@ -48,24 +36,9 @@ namespace MovieApi.Mapping
                         Language = movie.Details.Language,
                     },
 
-                Reviews = movie
-                    .Reviews.Select(review => new ReviewDto
-                    {
-                        Id = review.Id,
-                        Rating = review.Rating,
-                        ReviewerName = review.ReviewerName,
-                        Comment = review.Comment,
-                    })
-                    .ToList(),
+                Reviews = movie.Reviews.Select(ReviewToDto).ToList(),
 
-                Actors = movie
-                    .Actors.Select(actor => new ActorDto
-                    {
-                        Id = actor.Id,
-                        Name = actor.Name,
-                        BirthYear = actor.BirthYear,
-                    })
-                    .ToList(),
+                Roles = movie.Roles.Select(RoleToDto).ToList(),
             };
         }
 
@@ -87,20 +60,9 @@ namespace MovieApi.Mapping
                 Name = actor.Name,
                 BirthYear = actor.BirthYear,
                 Movies = actor
-                    .Movies.Select(movie => new MovieDto
-                    {
-                        Id = movie.Id,
-                        Title = movie.Title,
-                        Year = movie.Year,
-                        Duration = movie.Duration,
-                        Genres = movie
-                            .Genres.Select(genre => new GenreDto
-                            {
-                                Id = genre.Id,
-                                GenreName = genre.GenreName,
-                            })
-                            .ToList(),
-                    })
+                    .Roles.Select(role => role.Movie)
+                    .DistinctBy(movie => movie.Id)
+                    .Select(MovieToDto)
                     .ToList(),
             };
         }
@@ -114,6 +76,23 @@ namespace MovieApi.Mapping
                 ReviewerName = review.ReviewerName,
                 Comment = review.Comment,
             };
+        }
+
+        public static RoleDto RoleToDto(Role role)
+        {
+            return new RoleDto
+            {
+                Id = role.Id,
+                MovieId = role.MovieId,
+                ActorId = role.ActorId,
+                ActorName = role.Actor.Name,
+                CharacterName = role.CharacterName,
+            };
+        }
+
+        public static GenreDto GenreToDto(Genre genre)
+        {
+            return new GenreDto { Id = genre.Id, GenreName = genre.GenreName };
         }
     }
 }

@@ -8,6 +8,7 @@ namespace MovieApi.Data
         public DbSet<Review> Reviews { get; set; } = default!;
         public DbSet<Actor> Actors { get; set; } = default!;
         public DbSet<Movie> Movies { get; set; }
+        public DbSet<Role> Roles { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -28,10 +29,22 @@ namespace MovieApi.Data
                 );
 
             modelBuilder
-                .Entity<Movie>()
-                .HasMany(m => m.Actors)
-                .WithMany(a => a.Movies)
-                .UsingEntity("MovieActor");
+                .Entity<Role>()
+                .HasOne(role => role.Movie)
+                .WithMany(movie => movie.Roles)
+                .HasForeignKey(role => role.MovieId);
+
+            modelBuilder
+                .Entity<Role>()
+                .HasOne(role => role.Actor)
+                .WithMany(actor => actor.Roles)
+                .HasForeignKey(role => role.ActorId);
+
+            //modelBuilder
+            //    .Entity<Movie>()
+            //    .HasMany(m => m.Actors)
+            //    .WithMany(a => a.Movies)
+            //    .UsingEntity("MovieActor");
 
             base.OnModelCreating(modelBuilder);
         }
