@@ -32,6 +32,7 @@ namespace MovieApi.Controllers
         {
             var includeDetails = showDetails || showAll;
             var includeReviews = showReviews || showAll;
+            var includeActors = showActors || showAll;
             var includeRoles = showRoles || showAll;
             var includeGenre = showGenre || showAll;
 
@@ -69,7 +70,7 @@ namespace MovieApi.Controllers
                 query = query.Include(movie => movie.Reviews);
             }
 
-            if (includeRoles)
+            if (includeRoles || includeActors)
             {
                 query = query
                     .Include(movie => movie.MovieActors)
@@ -88,6 +89,7 @@ namespace MovieApi.Controllers
                     DtoMapper.MovieToDetailedDto(
                         movie,
                         includeRoles,
+                        includeActors,
                         includeDetails,
                         includeGenre,
                         includeReviews
@@ -432,11 +434,6 @@ namespace MovieApi.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
-        }
-
-        private bool MovieExists(int? id)
-        {
-            return _context.Movies.Any(e => e.Id == id);
         }
     }
 }
