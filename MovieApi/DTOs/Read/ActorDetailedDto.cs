@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MovieApi.DTOs.Read
 {
     public class ActorDetailedDto
@@ -6,6 +8,7 @@ namespace MovieApi.DTOs.Read
         public string Name { get; set; } = string.Empty;
         public string BirthYear { get; set; } = string.Empty;
 
-        public ICollection<MovieDto> Movies { get; set; } = [];
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ICollection<MovieDto>? Movies { get; set; }
     }
 }
