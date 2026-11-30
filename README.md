@@ -58,6 +58,29 @@ GET /api/movies?showRoles=true&genre=Crime&year=1992&actor=Harvey%20Keitel
 GET /api/movies/2?showAll=true
 ```
 
+### Genrer
+
+| Metod | Route | Beskrivning |
+| --- | --- | --- |
+| GET | `/api/genres` | Lista alla genrer. |
+| GET | `/api/genres/{id}` | Hämta en genre. |
+| POST | `/api/genres` | Skapa en genre. Namnet måste vara unikt. |
+| PUT | `/api/genres/{id}` | Uppdatera en genres namn. Namnet måste vara unikt. |
+| DELETE | `/api/genres/{id}` | Ta bort en genre och dess kopplingar till filmer. |
+
+Exempel på att skapa eller uppdatera en genre:
+
+```http
+POST /api/genres
+Content-Type: application/json
+```
+
+```json
+{
+  "genreName": "Science Fiction"
+}
+```
+
 ### Skådespelare och filmkopplingar
 
 | Metod | Route | Beskrivning |
