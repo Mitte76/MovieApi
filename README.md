@@ -49,13 +49,36 @@ En film har valfria detaljer, flera recensioner och kan tillhöra flera genrer. 
 | PUT | `/api/movies/{id}` | Uppdatera en film. |
 | DELETE | `/api/movies/{id}` | Ta bort en film. |
 
-På list- och ID-anropen kan `showDetails`, `showReviews`, `showRoles`, `showGenre` eller `showAll` sättas till `true`. `showRoles` laddar både `actors` och `movieActors`, där det senare innehåller rollnamn. Fält för data som inte laddats kan vara tomma listor eller `null`.
+På list- och ID-anropen kan `showDetails`, `showReviews`, `showActors`, `showRoles`, `showGenre` eller `showAll` sättas till `true`. `showActors` styr `actors` (skådespelarlistan) och `showRoles` styr `movieActors`, som innehåller rollnamn. `GET /api/movies/{id}` stödjer `showActors`; kontrollera att listanropet gör det i samma utsträckning. Fält för data som inte laddats kan vara tomma listor eller `null`.
 
 Filmlistan kan även filtreras med `genre`, `year` och `actor`. Dessa jämförs med hela värdet; jämförelsens skiftlägeskänslighet beror på databasens kollation.
 
 ```http
 GET /api/movies?showRoles=true&genre=Crime&year=1992&actor=Harvey%20Keitel
 GET /api/movies/2?showAll=true
+```
+
+### Genrer
+
+| Metod | Route | Beskrivning |
+| --- | --- | --- |
+| GET | `/api/genres` | Lista alla genrer. |
+| GET | `/api/genres/{id}` | Hämta en genre. |
+| POST | `/api/genres` | Skapa en genre. Namnet måste vara unikt. |
+| PUT | `/api/genres/{id}` | Uppdatera en genres namn. Namnet måste vara unikt. |
+| DELETE | `/api/genres/{id}` | Ta bort en genre och dess kopplingar till filmer. |
+
+Exempel på att skapa eller uppdatera en genre:
+
+```http
+POST /api/genres
+Content-Type: application/json
+```
+
+```json
+{
+  "genreName": "Science Fiction"
+}
 ```
 
 ### Skådespelare och filmkopplingar
@@ -134,7 +157,7 @@ Betyg måste vara mellan 1 och 5. Skapande returnerar normalt `201 Created`, upp
 
 ### Filmer
 
-- [ ] Uppdatera DTO-mappningen för `GET /api/movies`, så att `showDetails`, `showReviews`, `showRoles` och `showGenre` styr vilka relaterade fält som tas med i svaret. Utelämna fält som inte efterfrågas; returnera `[]` om en efterfrågad samling saknar data.
+- [ ] Uppdatera DTO-mappningen för `GET /api/movies`, så att `showDetails`, `showReviews`, `showActors`, `showRoles` och `showGenre` styr vilka relaterade fält som tas med i svaret. Utelämna fält som inte efterfrågas; returnera `[]` om en efterfrågad samling saknar data.
 - [ ] Uppdatera DTO-mappningen för `GET /api/movies/{id}` med samma beteende som filmlistan, inklusive `showAll`.
 - [ ] Verifiera att `GET /api/movies/{id}/details` fortsatt returnerar alla sina relaterade fält, eftersom endpointen alltid laddar dessa data och saknar valbara include-flaggor.
 

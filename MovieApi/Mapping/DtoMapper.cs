@@ -17,7 +17,14 @@ namespace MovieApi.Mapping
             };
         }
 
-        public static MovieDetailedDto MovieToDetailedDto(Movie movie)
+        public static MovieDetailedDto MovieToDetailedDto(
+            Movie movie,
+            bool includeRoles = true,
+            bool includeActors = true,
+            bool includeDetails = true,
+            bool includeGenres = true,
+            bool includeReviews = true
+        )
         {
             return new MovieDetailedDto
             {
@@ -25,13 +32,16 @@ namespace MovieApi.Mapping
                 Year = movie.Year,
                 Duration = movie.Duration,
                 Title = movie.Title,
-                Genres = movie.Genres.Select(GenreToDto).ToList(),
-                Details = MovieDetailsToDto(movie.Details),
-                Reviews = movie.Reviews.Select(ReviewToDto).ToList(),
-                Actors = movie
-                    .MovieActors.Select(movieActor => ActorToDto(movieActor.Actor))
-                    .ToList(),
-                MovieActors = movie.MovieActors.Select(MovieActorToDto).ToList(),
+                Genres = includeGenres ? movie.Genres.Select(GenreToDto).ToList() : null,
+
+                Details = includeDetails ? MovieDetailsToDto(movie.Details) : null,
+                Reviews = includeReviews ? movie.Reviews.Select(ReviewToDto).ToList() : null,
+                Actors = includeActors
+                    ? movie.MovieActors.Select(movieActor => ActorToDto(movieActor.Actor)).ToList()
+                    : null,
+                MovieActors = includeRoles
+                    ? movie.MovieActors.Select(MovieActorToDto).ToList()
+                    : null,
             };
         }
 

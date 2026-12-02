@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MovieApi.DTOs.Read
 {
@@ -11,10 +12,19 @@ namespace MovieApi.DTOs.Read
         [Required]
         public string Title { get; set; } = string.Empty;
 
-        public ICollection<GenreDto> Genres { get; set; } = [];
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ICollection<GenreDto>? Genres { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DetailsDto? Details { get; set; }
-        public ICollection<ReviewDto> Reviews { get; set; } = [];
-        public ICollection<ActorDto> Actors { get; set; } = [];
-        public ICollection<MovieActorDto> MovieActors { get; set; } = [];
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ICollection<ReviewDto>? Reviews { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ICollection<ActorDto>? Actors { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ICollection<MovieActorDto>? MovieActors { get; set; }
     }
 }

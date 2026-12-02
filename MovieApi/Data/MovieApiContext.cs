@@ -28,13 +28,14 @@ namespace MovieApi.Data
                     t.HasCheckConstraint("CK_Review_Rating", "[Rating] >= 1 AND [Rating] <= 5")
                 );
 
-            modelBuilder.Entity<MovieActor>().HasKey(movieActor => new
-            {
-                movieActor.MovieId,
-                movieActor.ActorId,
-            });
+            modelBuilder
+                .Entity<MovieActor>()
+                .HasKey(movieActor => new { movieActor.MovieId, movieActor.ActorId });
 
-            modelBuilder.Entity<MovieActor>().Property(movieActor => movieActor.Role).HasMaxLength(100);
+            modelBuilder
+                .Entity<MovieActor>()
+                .Property(movieActor => movieActor.Role)
+                .HasMaxLength(100);
 
             modelBuilder
                 .Entity<MovieActor>()
