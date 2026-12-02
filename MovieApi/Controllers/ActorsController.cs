@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Data;
+using MovieApi.DTOs.Create;
 using MovieApi.DTOs.Read;
+using MovieApi.DTOs.Update;
 using MovieApi.Mapping;
 using MovieApi.Models;
 
@@ -51,16 +53,17 @@ namespace MovieApi.Controllers
         }
 
         // PUT: api/Actor/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutActor(int? id, Actor actor)
+        public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
         {
-            if (id != actor.Id)
+            var actor = await _context.Actors.FindAsync(id);
+            if (actor is null)
             {
-                return BadRequest();
+                return NotFound();
             }
 
-            _context.Entry(actor).State = EntityState.Modified;
+            actor.Name = dto.Name;
+            actor.BirthYear = dto.BirthYear;
 
             try
             {
@@ -72,24 +75,23 @@ namespace MovieApi.Controllers
                 {
                     return NotFound();
                 }
-                else
-                {
-                    throw;
-                }
+
+                throw;
             }
 
             return NoContent();
         }
 
         // POST: api/Actor
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<ActorDto>> PostActor(Actor actor)
+        public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto dto)
         {
+            var actor = new Actor { Name = dto.Name, BirthYear = dto.BirthYear };
             _context.Actors.Add(actor);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction("GetActor", new { id = actor.Id }, actor);
+            var actorDto = DtoMapper.ActorToDto(actor);
+            return CreatedAtAction(nameof(GetActor), new { id = actor.Id }, actorDto);
         }
 
         // DELETE: api/Actor/5

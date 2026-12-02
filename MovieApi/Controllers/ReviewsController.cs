@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MovieApi.Data;
 using MovieApi.DTOs.Create;
 using MovieApi.DTOs.Read;
+using MovieApi.DTOs.Update;
 using MovieApi.Mapping;
 using MovieApi.Models;
 
@@ -39,16 +40,25 @@ namespace MovieApi.Controllers
         }
 
         // PUT: api/Review/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutReview(int? id, Review review)
+        public async Task<IActionResult> PutReview(int id, ReviewUpdateDto dto)
         {
-            if (id != review.Id)
+            var review = await _context.Reviews.FindAsync(id);
+            if (review is null)
             {
-                return BadRequest();
+                return NotFound();
             }
 
-            _context.Entry(review).State = EntityState.Modified;
+            var movie = await _context.Movies.FindAsync(dto.MovieId);
+            if (movie is null)
+            {
+                return NotFound($"Ingen film hittades med id {dto.MovieId}.");
+            }
+
+            review.Movie = movie;
+            review.Rating = dto.Rating;
+            review.ReviewerName = dto.ReviewerName;
+            review.Comment = dto.Comment;
 
             try
             {
@@ -60,10 +70,8 @@ namespace MovieApi.Controllers
                 {
                     return NotFound();
                 }
-                else
-                {
-                    throw;
-                }
+
+                throw;
             }
 
             return NoContent();
