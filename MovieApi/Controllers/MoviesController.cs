@@ -104,6 +104,7 @@ namespace MovieApi.Controllers
             int id,
             [FromQuery] bool showDetails = false,
             [FromQuery] bool showReviews = false,
+            [FromQuery] bool showActors = false,
             [FromQuery] bool showRoles = false,
             [FromQuery] bool showGenre = false,
             [FromQuery] bool showAll = false
@@ -112,6 +113,7 @@ namespace MovieApi.Controllers
             var includeDetails = showDetails || showAll;
             var includeReviews = showReviews || showAll;
             var includeRoles = showRoles || showAll;
+            var includeActors = showActors || showAll;
             var includeGenre = showGenre || showAll;
 
             IQueryable<Movie> query = _context.Movies.AsNoTracking();
@@ -126,7 +128,7 @@ namespace MovieApi.Controllers
                 query = query.Include(movie => movie.Reviews);
             }
 
-            if (includeRoles)
+            if (includeRoles || includeActors)
             {
                 query = query
                     .Include(movie => movie.MovieActors)
@@ -148,6 +150,7 @@ namespace MovieApi.Controllers
             MovieDetailedDto movieDetailedDto = DtoMapper.MovieToDetailedDto(
                 movie,
                 includeRoles,
+                includeActors,
                 includeDetails,
                 includeGenre,
                 includeReviews
