@@ -33,11 +33,12 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Grundstruktur – uppgiftens del 1–3
 
-- [ ] Behåll `MovieApi` som API-värd och lägg till `MovieCore` och `MovieData` i solutionen.
-- [ ] Lägg till projektreferenserna `MovieApi` → `MovieData` → `MovieCore` enligt uppgiftens första arkitektursteg.
-- [ ] Flytta entiteter, DTO:er och repository-/Unit of Work-kontrakt från `MovieApi` till `MovieCore`.
+- [x] Behåll `MovieApi` som API-värd och lägg till `MovieCore` och `MovieData` i solutionen.
+- [x] Lägg till projektreferenserna `MovieApi` → `MovieData` → `MovieCore` enligt uppgiftens första arkitektursteg.
+- [x] Flytta entiteter och DTO:er från `MovieApi` till `MovieCore` och uppdatera deras namespaces.
+- [ ] Skapa repository- och Unit of Work-kontrakt i `MovieCore` enligt avsnitt 2.
 - [ ] Flytta databaslogik, EF Core-kontext, migrationer och seedning från `MovieApi` till `MovieData`.
-- [ ] Uppdatera namespaces, paket och konfiguration; bygg och verifiera att grundstrukturen fungerar.
+- [ ] Uppdatera återstående namespaces, paket och konfiguration; bygg och verifiera att grundstrukturen fungerar.
 
 ### Full Clean Architecture – uppgiftens del 4 och 8–9
 

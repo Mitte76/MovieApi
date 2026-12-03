@@ -1,5 +1,5 @@
-﻿using MovieApi.DTOs.Read;
-using MovieApi.Models;
+﻿using MovieCore.DTOs.Read;
+using MovieCore.Models;
 
 namespace MovieApi.Mapping
 {

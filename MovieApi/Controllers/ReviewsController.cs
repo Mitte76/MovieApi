@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using MovieApi.Data;
-using MovieApi.DTOs.Create;
-using MovieApi.DTOs.Read;
-using MovieApi.DTOs.Update;
 using MovieApi.Mapping;
-using MovieApi.Models;
+using MovieCore.DTOs.Create;
+using MovieCore.DTOs.Read;
+using MovieCore.DTOs.Update;
+using MovieCore.Models;
+using MovieData;
 
 namespace MovieApi.Controllers
 {
