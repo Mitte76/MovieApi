@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using MovieApi.Data;
+using MovieCore.DomainContracts;
 using MovieData;
+using MovieData.Repositories;
 
 namespace MovieApi
 {
@@ -19,6 +20,7 @@ namespace MovieApi
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
             builder.Services.AddSwaggerGen();
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             var app = builder.Build();
 

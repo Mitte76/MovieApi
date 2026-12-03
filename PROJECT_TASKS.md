@@ -31,116 +31,246 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ## 1. Projektstruktur och lagergränser
 
-### Grundstruktur – uppgiftens del 1–3
+### Grundprojekt
 
-- [x] Behåll `MovieApi` som API-värd och lägg till `MovieCore` och `MovieData` i solutionen.
-- [x] Lägg till projektreferenserna `MovieApi` → `MovieData` → `MovieCore` enligt uppgiftens första arkitektursteg.
-- [x] Flytta entiteter och DTO:er från `MovieApi` till `MovieCore` och uppdatera deras namespaces.
-- [ ] Skapa repository- och Unit of Work-kontrakt i `MovieCore` enligt avsnitt 2.
-- [ ] Flytta databaslogik, EF Core-kontext, migrationer och seedning från `MovieApi` till `MovieData`.
-- [ ] Uppdatera återstående namespaces, paket och konfiguration; bygg och verifiera att grundstrukturen fungerar.
+- [x] Behåll `MovieApi` som API-värd.
+- [x] Lägg till `MovieCore` i solutionen.
+- [x] Lägg till `MovieData` i solutionen.
+- [x] Lägg till referensen `MovieApi` → `MovieData`.
+- [x] Lägg till referensen `MovieData` → `MovieCore`.
 
-### Full Clean Architecture – uppgiftens del 4 och 8–9
+### Flytt till MovieCore
 
-- [ ] Lägg till `MovieServiceContracts`, `MovieServices` och `MoviePresentation` i samma solution.
+- [x] Flytta modellerna till `MovieCore`.
+- [x] Flytta DTO:erna till `MovieCore`.
+- [x] Uppdatera modellernas och DTO:ernas namespaces.
+
+### Flytt till MovieData
+
+- [x] Flytta `MovieApiContext` till `MovieData`.
+- [x] Flytta seedningsfilen till `MovieData`.
+- [x] Lägg till EF Core SQL Server-paketet i `MovieData`.
+- [x] Uppdatera seedningsfilens namespace och berörda referenser.
+- [x] Flytta migrationerna till `MovieData`.
+- [x] Uppdatera migrationernas namespaces till `MovieData.Migrations`.
+- [x] Återskapa databasen från tomt läge med migrationerna efter flytten.
+- [ ] Kontrollera migrationshistoriken och uppgradering av en befintlig databas efter flytten.
+- [ ] Se över återstående paket och konfiguration efter flytten.
+- [ ] Bygg lösningen och verifiera att grundstrukturen fungerar.
+
+### Övriga projekt och beroenden
+
+- [ ] Lägg till `MovieServiceContracts` i solutionen.
+- [ ] Lägg till `MovieServices` i solutionen.
+- [ ] Lägg till `MoviePresentation` i solutionen.
+- [ ] Lägg till de projektreferenser som servicekontrakten behöver.
+- [ ] Lägg till referenser från `MovieServices` till `MovieCore` och `MovieServiceContracts`.
+- [ ] Lägg till de projektreferenser som `MoviePresentation` behöver.
+- [ ] Lägg till de referenser `MovieApi` behöver för att koppla ihop implementationerna.
+- [ ] Kontrollera att `MovieCore` inte beror på presentation, services eller databasimplementationer.
 - [ ] Flytta controllers från `MovieApi` till `MoviePresentation`.
-- [ ] Uppdatera projektreferenser så att `MovieData` implementerar datakontrakten i `MovieCore`; `MovieServices` använder `MovieCore` och `MovieServiceContracts`; `MoviePresentation` använder `MovieServiceContracts`; och `MovieApi` refererar till implementations-/värdprojekten som behövs för att koppla ihop API:t via DI.
-- [ ] Säkerställ att beroenden inte går från kärnan in mot presentation, services eller databasimplementationer.
-- [ ] Säkerställ att controllers enbart använder `IServiceManager` och saknar referenser till `DbContext`, Unit of Work och AutoMapper.
-- [ ] Registrera i `MovieApi` DI-tjänsterna, AutoMapper-profilerna och bindningen `IServiceManager` → `ServiceManager` samt övriga implementationer.
-- [ ] Håll `MovieApi` ansvarigt för uppstart, konfiguration och request pipeline/middleware; håll affärslogiken i services och HTTP-endpoints i Presentation.
+- [ ] Kontrollera att `MovieApi` ansvarar för uppstart, konfiguration och middleware.
 - [ ] Verifiera att hela API:t fungerar efter refaktoreringen.
 
 ## 2. Repository- och Unit of Work-lager
 
-- [ ] Skapa `IMovieRepository` i `MovieCore` med hämtning, kontroll av existens, skapa, uppdatera och ta bort.
-- [ ] Implementera `MovieRepository` i `MovieData` med EF Core-kontexten.
-- [ ] Skapa repositorykontrakt och implementationer för de entiteter som services behöver, minst filmer, skådespelare, recensioner och genrer.
-- [ ] Utöka repositorymetoderna för filtrering, relationer och paging utan att flytta HTTP-ansvar dit.
-- [ ] Skapa `IUnitOfWork` i `MovieCore` med relevanta repositories och `CompleteAsync()`.
-- [ ] Implementera `UnitOfWork` i `MovieData`, delad per request via `AddScoped`.
-- [ ] Registrera repositories och Unit of Work i dependency injection.
-- [ ] Lägg till tester för repository-/Unit of Work-beteende där det tillför värde.
+### MovieRepository
+
+- [x] Skapa `IMovieRepository` i `MovieCore` med de inledande metodsignaturerna.
+- [x] Skapa `MovieRepository` i `MovieData` och injicera EF Core-kontexten.
+- [x] Implementera `GetAllAsync`.
+- [ ] Implementera `GetAsync`.
+- [ ] Implementera `AnyAsync`.
+- [ ] Implementera `Add`.
+- [ ] Implementera `Update`.
+- [ ] Implementera `Remove`.
+- [ ] Utöka repositoryt med stöd för filtrering, relationer och paging efter behov.
+
+### Övriga repositories
+
+- [ ] Skapa kontrakt och implementation för skådespelare.
+- [ ] Skapa kontrakt och implementation för recensioner.
+- [ ] Skapa kontrakt och implementation för genrer.
+- [ ] Skapa eventuella ytterligare repositories som services behöver.
+- [ ] Lägg till tester för repositorybeteende där det tillför värde.
+
+### Unit of Work
+
+- [ ] Skapa `IUnitOfWork` med relevanta repositories och `CompleteAsync()`.
+- [ ] Implementera `UnitOfWork` i `MovieData`.
+- [ ] Registrera Unit of Work med `AddScoped` i `MovieApi`.
+- [ ] Registrera eventuella repositories som behöver DI-registrering.
+- [ ] Lägg till tester för Unit of Work där det tillför värde.
+
+### Flytta databasåtkomst från controllers
+
+- [ ] Flytta filmcontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [ ] Flytta skådespelarcontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [ ] Flytta recensionscontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [ ] Flytta genrecontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [ ] Verifiera att API:ts befintliga beteende fungerar efter flytten.
 
 ## 3. Servicekontrakt, affärslogik och presentation
 
-- [ ] Skapa servicegränssnitt i `MovieServiceContracts` för de resurser som API:t exponerar.
+### Kontrakt och services
+
+- [ ] Skapa servicegränssnitt för filmer.
+- [ ] Skapa servicegränssnitt för skådespelare.
+- [ ] Skapa servicegränssnitt för recensioner.
+- [ ] Skapa servicegränssnitt för genrer och eventuella övriga resurser.
 - [ ] Skapa `IServiceManager` med serviceegenskaper.
-- [ ] Implementera services och `ServiceManager` i `MovieServices`; använd `IUnitOfWork` i stället för direkt databasåtkomst.
-- [ ] Flytta affärsregler och validering till servicelagret och mappa resultat till/från DTO:er där.
-- [ ] Uppdatera controllers i `MoviePresentation` så att de endast anropar services via servicekontrakten.
-- [ ] Säkerställ att controllers inte refererar till `DbContext`, repositories, `IUnitOfWork` eller AutoMapper.
-- [ ] Registrera services, service manager och övriga implementationer i `MovieApi`.
-- [ ] Behåll befintliga routes och fungerande beteenden vid flytten, om inte en uppgiftsregel uttryckligen ändrar dem.
+- [ ] Implementera service för filmer med `IUnitOfWork`.
+- [ ] Implementera service för skådespelare med `IUnitOfWork`.
+- [ ] Implementera service för recensioner med `IUnitOfWork`.
+- [ ] Implementera service för genrer och eventuella övriga resurser.
+- [ ] Implementera `ServiceManager`.
+- [ ] Flytta affärsregler och validering till servicelagret.
+- [ ] Flytta eller implementera mappning mellan entiteter och DTO:er.
+
+### Controllers och DI
+
+- [ ] Uppdatera filmcontrollern att använda `IServiceManager`.
+- [ ] Uppdatera skådespelarcontrollern att använda `IServiceManager`.
+- [ ] Uppdatera recensionscontrollern att använda `IServiceManager`.
+- [ ] Uppdatera genrecontrollern att använda `IServiceManager`.
+- [ ] Kontrollera att inga controllers använder `DbContext`, repositories, `IUnitOfWork` eller AutoMapper.
+- [ ] Registrera `IServiceManager` och services i `MovieApi`.
+- [ ] Registrera eventuell AutoMapper-konfiguration i `MovieApi`.
+- [ ] Verifiera befintliga routes och beteenden efter flytten, utom där uppgiften uttryckligen ändrar dem.
 
 ## 4. Paging och metadata
 
-- [ ] Skapa ett queryobjekt för paging med `page` (standard `1`) och `pageSize` (standard `10`).
-- [ ] Sätt maximal sidstorlek till `100`; begränsa begäran om större sidstorlek till `100`.
-- [ ] Använd `[FromQuery]` för pagingobjektet och tillämpa paging på alla endpoints som returnerar listor.
-- [ ] Skapa en generisk `PagedResult<T>` eller motsvarande med `items`, `totalItems`, `currentPage`, `totalPages` och `pageSize`.
-- [ ] Returnera korrekt metadata även för tomma resultat och sista sidan.
-- [ ] Lägg till tester för standardvärden, maxgräns, sidindelning, tomma resultat och metadata.
+### Parametrar och resultat
+
+- [ ] Skapa ett pagingobjekt med `page` (standard `1`) och `pageSize` (standard `10`).
+- [ ] Begränsa `pageSize` till högst `100`.
+- [ ] Skapa en generisk `PagedResult<T>` eller motsvarande.
+- [ ] Returnera `totalItems`, `currentPage`, `totalPages` och `pageSize` i body eller header.
+
+### Endpoints och verifiering
+
+- [ ] Lägg till paging på filmlistan.
+- [ ] Lägg till paging på skådespelarlistan.
+- [ ] Lägg till paging på recensionslistan.
+- [ ] Lägg till paging på genrelistan och eventuella andra listendpoints.
+- [ ] Använd `[FromQuery]` för pagingobjektet i controllers.
+- [ ] Lägg till tester för standardvärden och maxgräns.
+- [ ] Lägg till tester för sidindelning och metadata, inklusive tomma resultat och sista sidan.
 
 ## 5. Genrekrav och filmdata
 
-- [ ] Ändra modellen från nuvarande många-till-många så att en film tillhör en befintlig genre och en genre kan ha många filmer.
-- [ ] Uppdatera entiteter, DTO:er, mapping, repositories, services, endpoints och genre-/skådespelar-/filtreringsfrågor för den nya relationen.
-- [ ] Lägg seeddata för flera genrer, där `Documentary` är obligatorisk.
-- [ ] Säkerställ att skapa film knyter filmen till en befintlig genre.
+### Modell och data
+
+- [ ] Ändra relationen så att varje film har en genre och varje genre kan ha många filmer.
+- [ ] Skapa en migration för genreändringen.
+- [ ] Granska migrationen och hur befintliga film–genrekopplingar påverkas.
+- [ ] Uppdatera databasen med migrationen.
+- [ ] Lägg till `Documentary` i seeddata.
+
+### API och verifiering
+
+- [ ] Uppdatera DTO:er och mappning för den nya genrerelationen.
+- [ ] Uppdatera repositories och services för den nya genrerelationen.
+- [ ] Uppdatera endpoints och filtrering för den nya genrerelationen.
+- [ ] Kräv en befintlig genre när en film skapas.
 - [ ] Returnera ett användbart `ProblemDetails`-fel när angiven genre saknas.
-- [ ] Skapa och granska migrationen för genreändringen; verifiera befintliga data och uppdatera databasen.
-- [ ] Lägg till tester för koppling till befintlig genre och fel när genren saknas.
+- [ ] Testa skapande med en befintlig genre.
+- [ ] Testa fel när angiven genre saknas.
 
 ## 6. Affärsregler
 
+### Recensioner och skådespelare
+
 - [ ] Begränsa en film till högst 10 recensioner.
-- [ ] Begränsa filmer äldre än 20 år till högst 5 recensioner och bestäm/testa hur filmens ålder räknas.
-- [x] Avvisa att samma skådespelare kopplas till samma film mer än en gång (finns redan i API:t; behåll regeln efter refaktoreringen).
-- [ ] Säkerställ samma skydd även på databas-/servicevägen så att parallella eller alternativa anrop inte kan skapa dubbletter.
-- [ ] Ändra budget till ett format som kan valideras numeriskt och avvisa negativa värden.
-- [ ] För `Documentary`: avvisa filmer med fler än 10 skådespelare.
-- [ ] För `Documentary`: avvisa budget över 1 000 000.
-- [ ] Säkerställ att filmtitlar är unika, inklusive skydd i databasen där det är lämpligt.
-- [ ] Lägg till service- och API-tester för gränsvärden, lyckade fall och avvisade fall för reglerna ovan.
-- [ ] Skapa och granska nödvändiga EF Core-migrationer och uppdatera databasen.
+- [ ] Bestäm hur en films ålder räknas.
+- [ ] Begränsa filmer äldre än 20 år till högst 5 recensioner.
+- [x] Avvisa att samma skådespelare kopplas till samma film mer än en gång i befintliga API:t.
+- [ ] Bevara skyddet mot dubbla film–skådespelarkopplingar efter refaktoreringen och vid parallella anrop.
+
+### Budget, dokumentärer och titlar
+
+- [ ] Ändra budget till ett format som kan valideras numeriskt.
+- [ ] Avvisa negativa budgetvärden.
+- [ ] Avvisa dokumentärer med fler än 10 skådespelare.
+- [ ] Avvisa dokumentärer med en budget över 1 000 000.
+- [ ] Säkerställ att filmtitlar är unika.
+- [ ] Lägg till databasskydd för unika titlar där det är lämpligt.
+
+### Verifiering
+
+- [ ] Skapa och granska nödvändiga EF Core-migrationer för affärsreglerna.
+- [ ] Uppdatera databasen med nödvändiga migrationer.
+- [ ] Testa recensionsgränser och filmens ålder vid gränsvärdet.
+- [ ] Testa dubbla film–skådespelarkopplingar.
+- [ ] Testa negativa budgetar och dokumentärernas gränsvärden.
+- [ ] Testa unika filmtitlar.
 
 ## 7. PATCH för film och detaljer
 
-- [ ] Lägg till en partiell uppdateringsendpoint för en film och dess `MovieDetails` i samma request.
-- [ ] Implementera endpointen med `JsonPatchDocument` enligt uppgiften och kompatibel JSON Patch-konfiguration.
-- [ ] Validera patchdokument och den resulterande modellen; skydda affärsreglerna även för PATCH.
-- [ ] Returnera korrekta fel/statuskoder för saknad film, ogiltig patch och lyckad uppdatering.
-- [ ] Lägg till tester för patch av filmfält, detaljfält, saknad resurs och ogiltig patch.
+### Implementation
+
+- [ ] Konfigurera stöd för JSON Patch.
+- [ ] Lägg till en endpoint med `JsonPatchDocument` för film och `MovieDetails` i samma request.
+- [ ] Validera patchdokumentet och den resulterande modellen.
+- [ ] Tillämpa affärsreglerna vid PATCH.
+- [ ] Returnera korrekta statuskoder vid lyckad uppdatering och fel.
+
+### Tester
+
+- [ ] Testa partiell uppdatering av filmfält.
+- [ ] Testa partiell uppdatering av detaljfält.
+- [ ] Testa uppdatering av film och detaljer i samma request.
+- [ ] Testa saknad film och ogiltiga patchdokument.
 
 ## 8. Felhantering och HTTP-resultat
 
-- [ ] Bestäm och implementera en konsekvent felmodell, exempelvis service-resultat plus middleware/filter.
-- [ ] Returnera `ProblemDetails` för validerings- och affärsregelproblem med begriplig information.
-- [ ] Bevara lämpliga statuskoder, minst `400`, `404` och `406` där det är relevant.
-- [ ] Mappa service-/datakerrosfel till HTTP-svar utan att låta controllers bero på `ControllerBase`-hjälpmetoder för affärslogik.
-- [ ] Lägg till tester för felmappning och ProblemDetails-format.
+- [ ] Välj en konsekvent felmodell, exempelvis service-resultat eller middleware.
+- [ ] Implementera mappning av fel till HTTP-svar.
+- [ ] Returnera `ProblemDetails` med begriplig information vid validerings- och affärsregelproblem.
+- [ ] Använd lämpliga statuskoder, inklusive `400`, `404` och `406` där det är relevant.
+- [ ] Testa felmappning och `ProblemDetails`-format.
 
 ## 9. Behåll och slutför befintliga API-beteenden
 
-- [ ] Lägg till `includeMovies` på `GET /api/actors/{id}`; utan flaggan ska fältet utelämnas och med flaggan returneras även en tom lista.
-- [ ] Säkerställ att `showDetails`, `showReviews`, `showActors`, `showRoles`, `showGenre` och `showAll` styr vilka fält som returneras i filmens list- och ID-endpoints.
-- [ ] Utelämna ej begärda relationsfält i JSON och returnera `[]` för begärda samlingar utan data.
-- [ ] Säkerställ att `GET /api/movies/{id}/details` alltid returnerar alla sina relaterade fält.
+### Skådespelare och filmer
+
+- [ ] Lägg till `includeMovies` på `GET /api/actors/{id}`; utelämna fältet när flaggan är av och returnera en lista när den är på.
+- [ ] Säkerställ att filmens include-flaggor styr relationsfälten på listendpointen.
+- [ ] Säkerställ att filmens include-flaggor styr relationsfälten på ID-endpointen.
+- [ ] Utelämna ej begärda relationsfält och returnera `[]` för begärda samlingar utan data.
+- [ ] Säkerställ att `GET /api/movies/{id}/details` returnerar alla sina relaterade fält.
+- [ ] Testa include-flaggor och tomma listor.
+- [ ] Testa detaljendpointens relaterade fält.
+
+### Recensioner
+
 - [ ] Lägg till `GET /api/movies/{movieId}/reviews`.
-- [ ] Lägg till `POST /api/movies/{movieId}/reviews` där filmens ID kommer från routen, inte request-body.
-- [ ] Bestäm uttryckligen om en befintlig recension får flyttas till en annan film vid uppdatering och tillämpa samma beslut genom service och API.
-- [ ] Lägg till tester för include-flaggor, tomma listor, detaljendpoint och filmbundna recensioner.
+- [ ] Lägg till `POST /api/movies/{movieId}/reviews` med filmens ID från routen.
+- [ ] Bestäm om en recension får flyttas till en annan film vid uppdatering.
+- [ ] Tillämpa beslutet konsekvent i service och API.
+- [ ] Testa filmbundna recensionsendpoints.
 
 ## 10. Tester, dokumentation och slutkontroll
 
-- [ ] Skapa ett testprojekt och koppla det till solutionen.
+### Tester
+
+- [ ] Skapa ett testprojekt.
+- [ ] Koppla testprojektet till solutionen.
 - [ ] Implementera minst tre enhetstester för servicelagret.
 - [ ] Testa paging, genrekrav, affärsregler, PATCH och felhantering utöver minimikravet.
-- [ ] Uppdatera README med projektstruktur, beroenderiktning, konfiguration, migrationsflöde, pagingformat och aktuella endpoints.
-- [ ] Bygg hela solutionen och kör relevanta tester.
-- [ ] Starta API:t och kontrollera Swagger samt representativa lyckade och felaktiga requests.
-- [ ] Skriv en kort reflektion: hur arkitekturen skiljer sig från tidigare, dess fördelar och användning i riktiga projekt.
+- [ ] Kör relevanta tester för ändringarna.
+
+### Dokumentation och kontroll
+
+- [ ] Uppdatera README med projektstruktur och beroenderiktning.
+- [ ] Uppdatera README med konfiguration och migrationsflöde.
+- [ ] Uppdatera README med pagingformat och aktuella endpoints.
+- [ ] Bygg hela solutionen.
+- [ ] Starta API:t och kontrollera Swagger.
+- [ ] Kontrollera representativa lyckade och felaktiga requests.
+- [ ] Reflektera över skillnaderna mot tidigare övningar.
+- [ ] Reflektera över fördelarna med flerlagerarkitektur.
+- [ ] Reflektera över hur arkitekturen kan användas i ett riktigt projekt.
 
 ## Valfria utökningar
 

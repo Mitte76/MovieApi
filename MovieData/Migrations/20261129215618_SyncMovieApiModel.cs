@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace MovieApi.Migrations
+namespace MovieData.Migrations
 {
     /// <inheritdoc />
     public partial class SyncMovieApiModel : Migration
@@ -17,7 +17,8 @@ namespace MovieApi.Migrations
                 maxLength: 2000,
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Duration",
@@ -26,7 +27,8 @@ namespace MovieApi.Migrations
                 maxLength: 20,
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Budget",
@@ -35,7 +37,8 @@ namespace MovieApi.Migrations
                 maxLength: 100,
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Name",
@@ -44,7 +47,8 @@ namespace MovieApi.Migrations
                 maxLength: 100,
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
         }
 
         /// <inheritdoc />
@@ -57,7 +61,8 @@ namespace MovieApi.Migrations
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(2000)",
-                oldMaxLength: 2000);
+                oldMaxLength: 2000
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Duration",
@@ -66,7 +71,8 @@ namespace MovieApi.Migrations
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(20)",
-                oldMaxLength: 20);
+                oldMaxLength: 20
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Budget",
@@ -75,7 +81,8 @@ namespace MovieApi.Migrations
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(100)",
-                oldMaxLength: 100);
+                oldMaxLength: 100
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Name",
@@ -84,7 +91,8 @@ namespace MovieApi.Migrations
                 nullable: false,
                 oldClrType: typeof(string),
                 oldType: "nvarchar(100)",
-                oldMaxLength: 100);
+                oldMaxLength: 100
+            );
         }
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Mapping;
+using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
@@ -11,9 +12,10 @@ namespace MovieApi.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class MoviesController(MovieApiContext context) : ControllerBase
+    public class MoviesController(MovieApiContext context, IUnitOfWork unitOfWork) : ControllerBase
     {
         private readonly MovieApiContext _context = context;
+        private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
         // GET: api/Movies?showAll=true
         // GET: api/Movies?showRoles=true&showReviews=true&genre=Crime&year=1992&actor=Harvey%20Keitel
@@ -36,53 +38,16 @@ namespace MovieApi.Controllers
             var includeRoles = showRoles || showAll;
             var includeGenre = showGenre || showAll;
 
-            IQueryable<Movie> query = _context.Movies.AsNoTracking();
-
-            if (!string.IsNullOrWhiteSpace(genre))
-            {
-                var genreFilter = genre.Trim();
-                query = query.Where(movie =>
-                    movie.Genres.Any(movieGenre => movieGenre.GenreName == genreFilter)
-                );
-            }
-
-            if (!string.IsNullOrWhiteSpace(actor))
-            {
-                var actorFilter = actor.Trim();
-                query = query.Where(movie =>
-                    movie.MovieActors.Any(movieActor => movieActor.Actor.Name == actorFilter)
-                );
-            }
-
-            if (!string.IsNullOrWhiteSpace(year))
-            {
-                var yearFilter = year.Trim();
-                query = query.Where(movie => movie.Year == yearFilter);
-            }
-
-            if (includeDetails)
-            {
-                query = query.Include(movie => movie.Details);
-            }
-
-            if (includeReviews)
-            {
-                query = query.Include(movie => movie.Reviews);
-            }
-
-            if (includeRoles || includeActors)
-            {
-                query = query
-                    .Include(movie => movie.MovieActors)
-                        .ThenInclude(movieActor => movieActor.Actor);
-            }
-
-            if (includeGenre)
-            {
-                query = query.Include(movie => movie.Genres);
-            }
-
-            var movies = await query.ToListAsync();
+            var movies = await _unitOfWork.Movies.GetFilteredAsync(
+                genre,
+                year,
+                actor,
+                includeDetails,
+                includeReviews,
+                includeActors,
+                includeRoles,
+                includeGenre
+            );
 
             return movies
                 .Select(movie =>

@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace MovieApi.Migrations
+namespace MovieData.Migrations
 {
     /// <inheritdoc />
     public partial class ReplaceRolesWithMovieActorJoinEntity : Migration
@@ -11,9 +11,9 @@ namespace MovieApi.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(
-                "WITH DuplicateLinks AS (" +
-                "SELECT Id, ROW_NUMBER() OVER (PARTITION BY MovieId, ActorId ORDER BY Id) AS RowNumber " +
-                "FROM Roles) DELETE FROM DuplicateLinks WHERE RowNumber > 1;"
+                "WITH DuplicateLinks AS ("
+                    + "SELECT Id, ROW_NUMBER() OVER (PARTITION BY MovieId, ActorId ORDER BY Id) AS RowNumber "
+                    + "FROM Roles) DELETE FROM DuplicateLinks WHERE RowNumber > 1;"
             );
 
             migrationBuilder.DropForeignKey(name: "FK_Roles_Actors_ActorId", table: "Roles");
@@ -61,17 +61,20 @@ namespace MovieApi.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropForeignKey(name: "FK_MovieActors_Actors_ActorId", table: "MovieActors");
-            migrationBuilder.DropForeignKey(name: "FK_MovieActors_Movies_MovieId", table: "MovieActors");
+            migrationBuilder.DropForeignKey(
+                name: "FK_MovieActors_Actors_ActorId",
+                table: "MovieActors"
+            );
+            migrationBuilder.DropForeignKey(
+                name: "FK_MovieActors_Movies_MovieId",
+                table: "MovieActors"
+            );
             migrationBuilder.DropIndex(name: "IX_MovieActors_ActorId", table: "MovieActors");
             migrationBuilder.DropPrimaryKey(name: "PK_MovieActors", table: "MovieActors");
 
-            migrationBuilder.AddColumn<int>(
-                name: "Id",
-                table: "MovieActors",
-                type: "int",
-                nullable: false
-            ).Annotation("SqlServer:Identity", "1, 1");
+            migrationBuilder
+                .AddColumn<int>(name: "Id", table: "MovieActors", type: "int", nullable: false)
+                .Annotation("SqlServer:Identity", "1, 1");
             migrationBuilder.RenameColumn(
                 name: "Role",
                 table: "MovieActors",

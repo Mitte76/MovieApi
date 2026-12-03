@@ -1,8 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MovieCore.Models;
-using MovieData;
 
-namespace MovieApi.Data
+namespace MovieData
 {
     public static class DbSeeder
     {

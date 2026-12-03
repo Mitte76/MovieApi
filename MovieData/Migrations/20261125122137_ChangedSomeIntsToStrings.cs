@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace MovieApi.Migrations
+namespace MovieData.Migrations
 {
     /// <inheritdoc />
     public partial class ChangedSomeIntsToStrings : Migration
@@ -10,9 +10,7 @@ namespace MovieApi.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "Genre",
-                table: "Movies");
+            migrationBuilder.DropColumn(name: "Genre", table: "Movies");
 
             migrationBuilder.AlterColumn<string>(
                 name: "Year",
@@ -20,7 +18,8 @@ namespace MovieApi.Migrations
                 type: "nvarchar(max)",
                 nullable: false,
                 oldClrType: typeof(int),
-                oldType: "int");
+                oldType: "int"
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Duration",
@@ -28,7 +27,8 @@ namespace MovieApi.Migrations
                 type: "nvarchar(max)",
                 nullable: false,
                 oldClrType: typeof(int),
-                oldType: "int");
+                oldType: "int"
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "Budget",
@@ -36,7 +36,8 @@ namespace MovieApi.Migrations
                 type: "nvarchar(max)",
                 nullable: false,
                 oldClrType: typeof(int),
-                oldType: "int");
+                oldType: "int"
+            );
 
             migrationBuilder.AlterColumn<string>(
                 name: "BirthYear",
@@ -44,27 +45,34 @@ namespace MovieApi.Migrations
                 type: "nvarchar(max)",
                 nullable: false,
                 oldClrType: typeof(int),
-                oldType: "int");
+                oldType: "int"
+            );
 
             migrationBuilder.CreateTable(
                 name: "Genre",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    Id = table
+                        .Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    GenreName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
+                    GenreName = table.Column<string>(
+                        type: "nvarchar(50)",
+                        maxLength: 50,
+                        nullable: false
+                    ),
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Genre", x => x.Id);
-                });
+                }
+            );
 
             migrationBuilder.CreateTable(
                 name: "GenreMovie",
                 columns: table => new
                 {
                     GenresId = table.Column<int>(type: "int", nullable: false),
-                    MoviesId = table.Column<int>(type: "int", nullable: false)
+                    MoviesId = table.Column<int>(type: "int", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -74,29 +82,31 @@ namespace MovieApi.Migrations
                         column: x => x.GenresId,
                         principalTable: "Genre",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Cascade
+                    );
                     table.ForeignKey(
                         name: "FK_GenreMovie_Movies_MoviesId",
                         column: x => x.MoviesId,
                         principalTable: "Movies",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_GenreMovie_MoviesId",
                 table: "GenreMovie",
-                column: "MoviesId");
+                column: "MoviesId"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "GenreMovie");
+            migrationBuilder.DropTable(name: "GenreMovie");
 
-            migrationBuilder.DropTable(
-                name: "Genre");
+            migrationBuilder.DropTable(name: "Genre");
 
             migrationBuilder.AlterColumn<int>(
                 name: "Year",
@@ -104,7 +114,8 @@ namespace MovieApi.Migrations
                 type: "int",
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
 
             migrationBuilder.AlterColumn<int>(
                 name: "Duration",
@@ -112,7 +123,8 @@ namespace MovieApi.Migrations
                 type: "int",
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
 
             migrationBuilder.AddColumn<string>(
                 name: "Genre",
@@ -120,7 +132,8 @@ namespace MovieApi.Migrations
                 type: "nvarchar(50)",
                 maxLength: 50,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: ""
+            );
 
             migrationBuilder.AlterColumn<int>(
                 name: "Budget",
@@ -128,7 +141,8 @@ namespace MovieApi.Migrations
                 type: "int",
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
 
             migrationBuilder.AlterColumn<int>(
                 name: "BirthYear",
@@ -136,7 +150,8 @@ namespace MovieApi.Migrations
                 type: "int",
                 nullable: false,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
+                oldType: "nvarchar(max)"
+            );
         }
     }
 }
