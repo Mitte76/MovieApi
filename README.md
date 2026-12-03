@@ -149,30 +149,7 @@ Content-Type: application/json
 
 Betyg måste vara mellan 1 och 5. Skapande returnerar normalt `201 Created`, uppdatering och borttagning `204 No Content`, ogiltig indata `400 Bad Request` och saknade resurser `404 Not Found`.
 
-## TODO
+## Uppgiftsstatus
 
-### Skådespelare
-
-- [ ] Lägg till stöd för `includeMovies=true` på `GET /api/actors/{id}`. Utan flaggan ska `movies` utelämnas; med flaggan ska `movies` returneras, även som `[]` när skådespelaren saknar filmer.
-
-### Filmer
-
-- [ ] Uppdatera DTO-mappningen för `GET /api/movies`, så att `showDetails`, `showReviews`, `showActors`, `showRoles` och `showGenre` styr vilka relaterade fält som tas med i svaret. Utelämna fält som inte efterfrågas; returnera `[]` om en efterfrågad samling saknar data.
-- [ ] Uppdatera DTO-mappningen för `GET /api/movies/{id}` med samma beteende som filmlistan, inklusive `showAll`.
-- [ ] Verifiera att `GET /api/movies/{id}/details` fortsatt returnerar alla sina relaterade fält, eftersom endpointen alltid laddar dessa data och saknar valbara include-flaggor.
-
-### Recensioner
-
-- [ ] Lägg till `GET /api/movies/{movieId}/reviews`, så klienten kan hämta recensioner för en specifik film.
-- [ ] Lägg till `POST /api/movies/{movieId}/reviews`, så filmens ID kommer från routen i stället för request-body.
-
-### Indata och validering
-
-- [ ] Skapa separata create/update-DTO:er för Actor i stället för att ta emot `Actor`-entiteten direkt i POST/PUT.
-- [ ] Skapa en update-DTO för Review och använd DTO:er i stället för att ta emot `Review`-entiteten direkt i PUT. Bestäm uttryckligen om en recension får flyttas till en annan film.
-
-### Tester
-
-- [ ] Lägg till tester för valbar inläsning: fält utelämnas när flaggan är av, och efterfrågade tomma samlingar returneras som `[]`.
-- [ ] Lägg till tester för MovieActor: skapa koppling, ändra roll, saknad film/skådespelare och konflikt när kopplingen redan finns.
+Den aktuella, avbockningsbara projektchecklistan finns i [`PROJECT_TASKS.md`](PROJECT_TASKS.md). Den samlar fortsättningsövningens krav och visar vilka delar som redan finns respektive återstår.
 
