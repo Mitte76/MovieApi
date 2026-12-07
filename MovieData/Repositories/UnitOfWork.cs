@@ -9,6 +9,7 @@ namespace MovieData.Repositories
         public IMovieRepository Movies { get; } = new MovieRepository(context);
         public IGenreRepository Genres { get; } = new GenreRepository(context);
         public IActorRepository Actors { get; } = new ActorRepository(context);
+        public IReviewRepository Reviews { get; } = new ReviewRepository(context);
 
         public async Task CompleteAsync()
         {

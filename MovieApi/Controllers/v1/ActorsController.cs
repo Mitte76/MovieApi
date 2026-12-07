@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Mapping;
@@ -9,8 +10,9 @@ using MovieData;
 
 namespace MovieApi.Controllers.v1
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     public class ActorsController(MovieApiContext context) : ControllerBase
     {
         private readonly MovieApiContext _context = context;

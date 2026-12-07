@@ -89,9 +89,9 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Övriga repositories
 
-- [ ] Skapa kontrakt och implementation för skådespelare.
-- [ ] Skapa kontrakt och implementation för recensioner.
-- [ ] Skapa kontrakt och implementation för genrer.
+- [x] Skapa kontrakt och implementation för skådespelare.
+- [x] Skapa kontrakt och implementation för recensioner.
+- [x] Skapa kontrakt och implementation för genrer.
 - [ ] Skapa eventuella ytterligare repositories som services behöver.
 - [ ] Lägg till tester för repositorybeteende där det tillför värde.
 
@@ -100,13 +100,14 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Skapa `IUnitOfWork` med `Movies` och `CompleteAsync()`.
 - [x] Implementera `UnitOfWork` i `MovieData` för filmrepositoryt.
 - [x] Registrera Unit of Work med `AddScoped` i `MovieApi`.
+- [x] Lägg till Actor-, Genre- och Review-repositories i Unit of Work.
 - [ ] Lägg till övriga repositories i Unit of Work efter behov.
 - [ ] Registrera eventuella repositories som behöver DI-registrering.
 - [ ] Lägg till tester för Unit of Work där det tillför värde.
 
 ### Flytta databasåtkomst från controllers
 
-- [ ] Flytta filmcontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [x] Flytta filmcontrollerns (`MoviesController`) databasfrågor och ändringar till repositories/Unit of Work.
 - [ ] Flytta skådespelarcontrollerns databasfrågor och ändringar till repositories/Unit of Work.
 - [ ] Flytta recensionscontrollerns databasfrågor och ändringar till repositories/Unit of Work.
 - [ ] Flytta genrecontrollerns databasfrågor och ändringar till repositories/Unit of Work.

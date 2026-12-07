@@ -5,9 +5,7 @@
         IMovieRepository Movies { get; }
         IGenreRepository Genres { get; }
         IActorRepository Actors { get; }
-
-        //IReviewRepository Reviews { get; }
-
+        IReviewRepository Reviews { get; }
         Task CompleteAsync();
     }
 }
