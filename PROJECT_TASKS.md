@@ -109,7 +109,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 - [x] Flytta filmcontrollerns (`MoviesController`) databasfrågor och ändringar till repositories/Unit of Work.
 - [ ] Flytta skådespelarcontrollerns databasfrågor och ändringar till repositories/Unit of Work.
-- [ ] Flytta recensionscontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [x] Flytta recensionscontrollerns (`ReviewsController`) databasfrågor och ändringar till repositories/Unit of Work.
 - [ ] Flytta genrecontrollerns databasfrågor och ändringar till repositories/Unit of Work.
 - [ ] Verifiera att API:ts befintliga beteende fungerar efter flytten.
 

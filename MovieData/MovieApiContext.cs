@@ -12,7 +12,11 @@ namespace MovieData
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<Genre>().Property(x => x.GenreName).HasMaxLength(50);
+            modelBuilder.Entity<Genre>(entity =>
+            {
+                entity.Property(genre => genre.GenreName).HasMaxLength(50);
+                entity.HasIndex(genre => genre.GenreName).IsUnique();
+            });
 
             modelBuilder.Entity<Movie>().Property(x => x.Title).HasMaxLength(200);
 

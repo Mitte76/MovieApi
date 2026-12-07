@@ -1,7 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using MovieApi.Mapping;
+using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
 using MovieCore.Models;
@@ -12,29 +12,22 @@ namespace MovieApi.Controllers.v1
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class GenresController(MovieApiContext context) : ControllerBase
+    public class GenresController(MovieApiContext context, IUnitOfWork unitOfWork) : ControllerBase
     {
         private readonly MovieApiContext _context = context;
+        private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
         [HttpGet]
         public async Task<ActionResult<IEnumerable<GenreDto>>> GetGenres()
         {
-            var genres = await _context
-                .Set<Genre>()
-                .AsNoTracking()
-                .OrderBy(genre => genre.GenreName)
-                .ToListAsync();
-
+            var genres = await _unitOfWork.Genres.GetAllGenresAsync();
             return genres.Select(DtoMapper.GenreToDto).ToList();
         }
 
         [HttpGet("{id:int}")]
         public async Task<ActionResult<GenreDto>> GetGenre(int id)
         {
-            var genre = await _context
-                .Set<Genre>()
-                .AsNoTracking()
-                .FirstOrDefaultAsync(genre => genre.Id == id);
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id);
 
             if (genre is null)
             {
@@ -54,11 +47,7 @@ namespace MovieApi.Controllers.v1
                 return ValidationProblem(ModelState);
             }
 
-            if (
-                await _context
-                    .Set<Genre>()
-                    .AnyAsync(genre => genre.GenreName.ToLower() == genreName.ToLower())
-            )
+            if (await _unitOfWork.Genres.AnyWithNameAsync(genreName))
             {
                 ModelState.AddModelError(
                     nameof(dto.GenreName),
@@ -68,8 +57,9 @@ namespace MovieApi.Controllers.v1
             }
 
             var genre = new Genre { GenreName = genreName };
-            _context.Set<Genre>().Add(genre);
-            await _context.SaveChangesAsync();
+
+            _unitOfWork.Genres.Add(genre);
+            await _unitOfWork.CompleteAsync();
 
             var genreDto = DtoMapper.GenreToDto(genre);
             return CreatedAtAction(nameof(GetGenre), new { id = genre.Id }, genreDto);
@@ -78,7 +68,7 @@ namespace MovieApi.Controllers.v1
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutGenre(int id, GenreCreateDto dto)
         {
-            var genre = await _context.Set<Genre>().FindAsync(id);
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id);
             if (genre is null)
             {
                 return NotFound();
@@ -91,14 +81,7 @@ namespace MovieApi.Controllers.v1
                 return ValidationProblem(ModelState);
             }
 
-            if (
-                await _context
-                    .Set<Genre>()
-                    .AnyAsync(existingGenre =>
-                        existingGenre.Id != id
-                        && existingGenre.GenreName.ToLower() == genreName.ToLower()
-                    )
-            )
+            if (await _unitOfWork.Genres.AnyWithNameAsync(genreName, id))
             {
                 ModelState.AddModelError(
                     nameof(dto.GenreName),
@@ -108,7 +91,8 @@ namespace MovieApi.Controllers.v1
             }
 
             genre.GenreName = genreName;
-            await _context.SaveChangesAsync();
+
+            await _unitOfWork.CompleteAsync();
 
             return NoContent();
         }
