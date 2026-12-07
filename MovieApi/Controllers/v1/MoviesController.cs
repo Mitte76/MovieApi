@@ -1,6 +1,5 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using MovieApi.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
@@ -8,16 +7,14 @@ using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
 using MovieCore.Models;
-using MovieData;
 
 namespace MovieApi.Controllers.v1
 {
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class MoviesController(MovieApiContext context, IUnitOfWork unitOfWork) : ControllerBase
+    public class MoviesController(IUnitOfWork unitOfWork) : ControllerBase
     {
-        private readonly MovieApiContext _context = context;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
         // GET: api/Movies?showAll=true
@@ -272,10 +269,7 @@ namespace MovieApi.Controllers.v1
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dtoMovie)
         {
             var genreIds = dtoMovie.GenreIds.Distinct().ToArray();
-            var genres = await _context
-                .Set<Genre>()
-                .Where(genre => genreIds.Contains(genre.Id))
-                .ToListAsync();
+            var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
 
             if (genres.Count != genreIds.Length)
             {
@@ -286,11 +280,7 @@ namespace MovieApi.Controllers.v1
             }
 
             var actorIds = dtoMovie.ActorIds.Distinct().ToArray();
-            var actors = await _context
-                .Set<Actor>()
-                .Where(actor => actorIds.Contains(actor.Id))
-                .ToListAsync();
-
+            var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
             if (actors.Count != actorIds.Length)
             {
                 ModelState.AddModelError(
@@ -331,8 +321,8 @@ namespace MovieApi.Controllers.v1
                     },
             };
 
-            _context.Movies.Add(movie);
-            await _context.SaveChangesAsync();
+            _unitOfWork.Movies.Add(movie);
+            await _unitOfWork.CompleteAsync();
 
             return CreatedAtAction(
                 nameof(GetMovie),
@@ -343,16 +333,16 @@ namespace MovieApi.Controllers.v1
 
         // DELETE: api/Movies/5
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteMovie(int? id)
+        public async Task<IActionResult> DeleteMovie(int id)
         {
-            var movie = await _context.Movies.FindAsync(id);
+            var movie = await _unitOfWork.Movies.GetAsync(id, new MovieIncludeOptions());
             if (movie == null)
             {
                 return NotFound();
             }
 
-            _context.Movies.Remove(movie);
-            await _context.SaveChangesAsync();
+            _unitOfWork.Movies.Remove(movie);
+            await _unitOfWork.CompleteAsync();
 
             return NoContent();
         }
