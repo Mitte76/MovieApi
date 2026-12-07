@@ -54,9 +54,9 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Flytta migrationerna till `MovieData`.
 - [x] Uppdatera migrationernas namespaces till `MovieData.Migrations`.
 - [x] Återskapa databasen från tomt läge med migrationerna efter flytten.
-- [ ] Kontrollera migrationshistoriken och uppgradering av en befintlig databas efter flytten.
-- [ ] Se över återstående paket och konfiguration efter flytten.
-- [ ] Bygg lösningen och verifiera att grundstrukturen fungerar.
+- [x] Kontrollera migrationshistoriken och uppgradering av en befintlig databas efter flytten.
+- [x] Se över återstående paket och konfiguration efter flytten.
+- [x] Bygg lösningen och verifiera att grundstrukturen fungerar.
 
 ### Övriga projekt och beroenden
 
@@ -79,12 +79,13 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Skapa `IMovieRepository` i `MovieCore` med de inledande metodsignaturerna.
 - [x] Skapa `MovieRepository` i `MovieData` och injicera EF Core-kontexten.
 - [x] Implementera `GetAllAsync`.
-- [ ] Implementera `GetAsync`.
-- [ ] Implementera `AnyAsync`.
-- [ ] Implementera `Add`.
-- [ ] Implementera `Update`.
-- [ ] Implementera `Remove`.
-- [ ] Utöka repositoryt med stöd för filtrering, relationer och paging efter behov.
+- [x] Implementera `GetAsync`.
+- [x] Implementera `AnyAsync`.
+- [x] Implementera `Add`.
+- [x] Implementera `Update`.
+- [x] Implementera `Remove`.
+- [x] Lägg till stöd för filtrering och valbar inläsning av relationer.
+- [ ] Lägg till stöd för paging.
 
 ### Övriga repositories
 
@@ -96,9 +97,10 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Unit of Work
 
-- [ ] Skapa `IUnitOfWork` med relevanta repositories och `CompleteAsync()`.
-- [ ] Implementera `UnitOfWork` i `MovieData`.
-- [ ] Registrera Unit of Work med `AddScoped` i `MovieApi`.
+- [x] Skapa `IUnitOfWork` med `Movies` och `CompleteAsync()`.
+- [x] Implementera `UnitOfWork` i `MovieData` för filmrepositoryt.
+- [x] Registrera Unit of Work med `AddScoped` i `MovieApi`.
+- [ ] Lägg till övriga repositories i Unit of Work efter behov.
 - [ ] Registrera eventuella repositories som behöver DI-registrering.
 - [ ] Lägg till tester för Unit of Work där det tillför värde.
 
@@ -271,6 +273,24 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [ ] Reflektera över skillnaderna mot tidigare övningar.
 - [ ] Reflektera över fördelarna med flerlagerarkitektur.
 - [ ] Reflektera över hur arkitekturen kan användas i ett riktigt projekt.
+
+## 11. Versionshantering av API:et
+
+### Konfiguration och endpoints
+
+- [ ] Bestäm hur API-version anges, till exempel i URL, queryparameter eller header.
+- [ ] Bestäm vilken version som är standard och hur anrop utan version ska hanteras.
+- [ ] Konfigurera API-versionshantering i `MovieApi`.
+- [ ] Ange en första version för befintliga endpoints.
+- [ ] Kontrollera hur befintliga klienter och routes påverkas av versionshanteringen.
+- [ ] Konfigurera Swagger/OpenAPI så att tillgängliga versioner visas tydligt.
+
+### Verifiering och dokumentation
+
+- [ ] Testa anrop med en version som stöds.
+- [ ] Testa anrop utan version och med en version som inte stöds.
+- [ ] Testa att Swagger/OpenAPI visar rätt endpoints för varje version.
+- [ ] Dokumentera hur klienter anger API-version i README.
 
 ## Valfria utökningar
 

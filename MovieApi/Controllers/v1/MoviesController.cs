@@ -1,17 +1,20 @@
+using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
+using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
 using MovieCore.Models;
 using MovieData;
 
-namespace MovieApi.Controllers
+namespace MovieApi.Controllers.v1
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[controller]")]
     public class MoviesController(MovieApiContext context, IUnitOfWork unitOfWork) : ControllerBase
     {
         private readonly MovieApiContext _context = context;
@@ -21,33 +24,18 @@ namespace MovieApi.Controllers
         // GET: api/Movies?showRoles=true&showReviews=true&genre=Crime&year=1992&actor=Harvey%20Keitel
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MovieDetailedDto>>> GetMovie(
-            [FromQuery] bool showDetails = false,
-            [FromQuery] bool showReviews = false,
-            [FromQuery] bool showActors = false,
-            [FromQuery] bool showRoles = false,
-            [FromQuery] bool showGenre = false,
-            [FromQuery] bool showAll = false,
-            [FromQuery] string? genre = null,
-            [FromQuery] string? year = null,
-            [FromQuery] string? actor = null
+            [FromQuery] MovieIncludeOptions include,
+            [FromQuery] MovieFilter filter,
+            [FromQuery] PagingParameters paging
         )
         {
-            var includeDetails = showDetails || showAll;
-            var includeReviews = showReviews || showAll;
-            var includeActors = showActors || showAll;
-            var includeRoles = showRoles || showAll;
-            var includeGenre = showGenre || showAll;
+            var includeDetails = include.ShowDetails || include.ShowAll;
+            var includeReviews = include.ShowReviews || include.ShowAll;
+            var includeActors = include.ShowActors || include.ShowAll;
+            var includeRoles = include.ShowRoles || include.ShowAll;
+            var includeGenre = include.ShowGenre || include.ShowAll;
 
-            var movies = await _unitOfWork.Movies.GetFilteredAsync(
-                genre,
-                year,
-                actor,
-                includeDetails,
-                includeReviews,
-                includeActors,
-                includeRoles,
-                includeGenre
-            );
+            var movies = await _unitOfWork.Movies.GetAllFilteredAsync(filter, include, paging);
 
             return movies
                 .Select(movie =>
@@ -67,45 +55,16 @@ namespace MovieApi.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<MovieDetailedDto>> GetMovie(
             int id,
-            [FromQuery] bool showDetails = false,
-            [FromQuery] bool showReviews = false,
-            [FromQuery] bool showActors = false,
-            [FromQuery] bool showRoles = false,
-            [FromQuery] bool showGenre = false,
-            [FromQuery] bool showAll = false
+            [FromQuery] MovieIncludeOptions include
         )
         {
-            var includeDetails = showDetails || showAll;
-            var includeReviews = showReviews || showAll;
-            var includeRoles = showRoles || showAll;
-            var includeActors = showActors || showAll;
-            var includeGenre = showGenre || showAll;
+            var includeDetails = include.ShowDetails || include.ShowAll;
+            var includeReviews = include.ShowReviews || include.ShowAll;
+            var includeRoles = include.ShowRoles || include.ShowAll;
+            var includeActors = include.ShowActors || include.ShowAll;
+            var includeGenre = include.ShowGenre || include.ShowAll;
 
-            IQueryable<Movie> query = _context.Movies.AsNoTracking();
-
-            if (includeDetails)
-            {
-                query = query.Include(movie => movie.Details);
-            }
-
-            if (includeReviews)
-            {
-                query = query.Include(movie => movie.Reviews);
-            }
-
-            if (includeRoles || includeActors)
-            {
-                query = query
-                    .Include(movie => movie.MovieActors)
-                        .ThenInclude(movieActor => movieActor.Actor);
-            }
-
-            if (includeGenre)
-            {
-                query = query.Include(movie => movie.Genres);
-            }
-
-            var movie = await query.FirstOrDefaultAsync(movie => movie.Id == id);
+            var movie = await _unitOfWork.Movies.GetAsync(id, include);
 
             if (movie == null)
             {
@@ -128,16 +87,12 @@ namespace MovieApi.Controllers
         [HttpGet("{id}/details")]
         public async Task<ActionResult<MovieDetailedDto>> GetMovieDetails(int id)
         {
-            var movie = await _context
-                .Movies.AsNoTracking()
-                .Include(movie => movie.Details)
-                .Include(movie => movie.Reviews)
-                .Include(movie => movie.MovieActors)
-                    .ThenInclude(movieActor => movieActor.Actor)
-                .Include(movie => movie.Genres)
-                .FirstOrDefaultAsync(movie => movie.Id == id);
+            var movie = await _unitOfWork.Movies.GetAsync(
+                id,
+                new MovieIncludeOptions() { ShowAll = true }
+            );
 
-            if (movie == null || movie.Details == null)
+            if (movie == null)
             {
                 return NotFound();
             }
@@ -150,12 +105,7 @@ namespace MovieApi.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMovie(int id, UpdateMovieDto dtoMovie)
         {
-            var movie = await _context
-                .Movies.Include(movie => movie.Genres)
-                .Include(movie => movie.MovieActors)
-                    .ThenInclude(movieActor => movieActor.Actor)
-                .Include(movie => movie.Details)
-                .FirstOrDefaultAsync(movie => movie.Id == id);
+            var movie = await _unitOfWork.Movies.GetForUpdateAsync(id);
 
             if (movie is null)
             {
@@ -163,10 +113,8 @@ namespace MovieApi.Controllers
             }
 
             var genreIds = dtoMovie.GenreIds.Distinct().ToArray();
-            var genres = await _context
-                .Set<Genre>()
-                .Where(genre => genreIds.Contains(genre.Id))
-                .ToListAsync();
+
+            var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
 
             if (genres.Count != genreIds.Length)
             {
@@ -177,10 +125,8 @@ namespace MovieApi.Controllers
             }
 
             var actorIds = dtoMovie.ActorIds.Distinct().ToArray();
-            var actors = await _context
-                .Set<Actor>()
-                .Where(actor => actorIds.Contains(actor.Id))
-                .ToListAsync();
+
+            var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
 
             if (actors.Count != actorIds.Length)
             {
@@ -204,7 +150,7 @@ namespace MovieApi.Controllers
                 .MovieActors.Where(movieActor => !actorIds.Contains(movieActor.ActorId))
                 .ToList();
 
-            _context.MovieActors.RemoveRange(movieActorsToRemove);
+            _unitOfWork.Movies.RemoveMovieActors(movieActorsToRemove);
 
             foreach (var actorId in actorIds)
             {
@@ -217,7 +163,7 @@ namespace MovieApi.Controllers
             {
                 if (movie.Details is not null)
                 {
-                    _context.Remove(movie.Details);
+                    _unitOfWork.Movies.RemoveDetails(movie.Details);
                     movie.Details = null;
                 }
             }
@@ -237,7 +183,7 @@ namespace MovieApi.Controllers
                 movie.Details.Language = dtoMovie.Details.Language;
             }
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.CompleteAsync();
             return NoContent();
         }
 
@@ -247,6 +193,7 @@ namespace MovieApi.Controllers
             MovieActorCreateDto dto
         ) => AddMovieActorAsync(movieId, dto.ActorId, dto.Role);
 
+        //TODO ta bort?
         [HttpPost("{movieId:int}/actors/{actorId:int}")]
         public Task<ActionResult<MovieActorDto>> AddActorToMovie(int movieId, int actorId) =>
             AddMovieActorAsync(movieId, actorId, null);

@@ -2,8 +2,10 @@
   <Folder Name="/Solution Items/">
     <File Path="PROJECT_TASKS.md" />
     <File Path="README.md" />
+    <File Path="Övning 5 MovieAPI Fortsättningen.pdf" />
   </Folder>
   <Project Path="MovieApi/MovieApi.csproj" />
+  <Project Path="MovieApiTests/MovieApiTests.csproj" Id="8e977deb-3f45-4863-9314-17aacbc1c7c2" />
   <Project Path="MovieCore/MovieCore.csproj" Id="444be942-6d9b-46fe-827d-de5c07ed479c" />
   <Project Path="MovieData/MovieData.csproj" Id="66587e6c-81ed-488f-83c7-5593d70a159e" />
 </Solution>

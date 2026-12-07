@@ -7,7 +7,7 @@ using MovieCore.DTOs.Update;
 using MovieCore.Models;
 using MovieData;
 
-namespace MovieApi.Controllers
+namespace MovieApi.Controllers.v1
 {
     [Route("api/[controller]")]
     [ApiController]

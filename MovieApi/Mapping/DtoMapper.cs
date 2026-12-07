@@ -100,13 +100,7 @@ namespace MovieApi.Mapping
 
         public static MovieActorDto MovieActorToDto(MovieActor movieActor)
         {
-            return new MovieActorDto
-            {
-                MovieId = movieActor.MovieId,
-                ActorId = movieActor.ActorId,
-                ActorName = movieActor.Actor.Name,
-                Role = movieActor.Role,
-            };
+            return new MovieActorDto { ActorName = movieActor.Actor.Name, Role = movieActor.Role };
         }
 
         public static GenreDto GenreToDto(Genre genre)

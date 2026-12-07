@@ -7,6 +7,8 @@ namespace MovieData.Repositories
         private readonly MovieApiContext _context = context;
 
         public IMovieRepository Movies { get; } = new MovieRepository(context);
+        public IGenreRepository Genres { get; } = new GenreRepository(context);
+        public IActorRepository Actors { get; } = new ActorRepository(context);
 
         public async Task CompleteAsync()
         {
