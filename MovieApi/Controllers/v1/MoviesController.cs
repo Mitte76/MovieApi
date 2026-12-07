@@ -205,14 +205,22 @@ namespace MovieApi.Controllers.v1
             MovieActorUpdateDto dto
         )
         {
-            var movieActor = await _context.MovieActors.FindAsync(movieId, actorId);
+            var movie = await _unitOfWork.Movies.GetForUpdateAsync(movieId);
+            if (movie is null)
+            {
+                return NotFound();
+            }
+
+            var movieActor = movie.MovieActors.FirstOrDefault(movieActor =>
+                movieActor.ActorId == actorId
+            );
             if (movieActor is null)
             {
                 return NotFound();
             }
 
             movieActor.Role = dto.Role;
-            await _context.SaveChangesAsync();
+            await _unitOfWork.CompleteAsync();
             return NoContent();
         }
 
@@ -222,22 +230,20 @@ namespace MovieApi.Controllers.v1
             string? role
         )
         {
-            var movie = await _context.Movies.FindAsync(movieId);
+            var movie = await _unitOfWork.Movies.GetForUpdateAsync(movieId);
             if (movie is null)
             {
                 return NotFound($"Movie {movieId} was not found.");
             }
 
-            var actor = await _context.Actors.FindAsync(actorId);
+            var actor = await _unitOfWork.Actors.GetActorAsync(actorId);
+
             if (actor is null)
             {
                 return NotFound($"Actor {actorId} was not found.");
             }
 
-            var existingLink = await _context.MovieActors.AnyAsync(movieActor =>
-                movieActor.MovieId == movieId && movieActor.ActorId == actorId
-            );
-            if (existingLink)
+            if (movie.MovieActors.Any(movieActor => movieActor.ActorId == actorId))
             {
                 return Conflict("This actor is already linked to the movie.");
             }
@@ -250,8 +256,8 @@ namespace MovieApi.Controllers.v1
                 Actor = actor,
             };
 
-            _context.MovieActors.Add(movieActor);
-            await _context.SaveChangesAsync();
+            movie.MovieActors.Add(movieActor);
+            await _unitOfWork.CompleteAsync();
 
             return CreatedAtAction(
                 nameof(GetMovie),
