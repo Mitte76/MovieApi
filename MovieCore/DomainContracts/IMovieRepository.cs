@@ -8,7 +8,7 @@ namespace MovieCore.DomainContracts
         Task<IEnumerable<Movie>> GetAllFilteredAsync(
             MovieFilter filter,
             MovieIncludeOptions include,
-            PagingParameters paging
+            PagingParameters? paging = null
         );
 
         Task<Movie?> GetSingleAsync(int id, MovieIncludeOptions include);

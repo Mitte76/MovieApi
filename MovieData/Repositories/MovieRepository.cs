@@ -76,7 +76,7 @@ namespace MovieData.Repositories
         public async Task<IEnumerable<Movie>> GetAllFilteredAsync(
             MovieFilter filter,
             MovieIncludeOptions include,
-            PagingParameters paging
+            PagingParameters? paging
         )
         {
             IQueryable<Movie> query = _context.Movies.AsNoTracking();

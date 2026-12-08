@@ -85,7 +85,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Implementera `Update`.
 - [x] Implementera `Remove`.
 - [x] Lägg till stöd för filtrering och valbar inläsning av relationer.
-- [ ] Lägg till stöd för paging.
+- [ ] Lägg till stöd för paging i v2.
 
 ### Övriga repositories
 

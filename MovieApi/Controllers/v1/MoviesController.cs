@@ -22,8 +22,7 @@ namespace MovieApi.Controllers.v1
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MovieDetailedDto>>> GetMovie(
             [FromQuery] MovieIncludeOptions include,
-            [FromQuery] MovieFilter filter,
-            [FromQuery] PagingParameters paging
+            [FromQuery] MovieFilter filter
         )
         {
             var includeDetails = include.ShowDetails || include.ShowAll;
@@ -32,7 +31,7 @@ namespace MovieApi.Controllers.v1
             var includeRoles = include.ShowRoles || include.ShowAll;
             var includeGenre = include.ShowGenre || include.ShowAll;
 
-            var movies = await _unitOfWork.Movies.GetAllFilteredAsync(filter, include, paging);
+            var movies = await _unitOfWork.Movies.GetAllFilteredAsync(filter, include);
 
             return movies
                 .Select(movie =>
