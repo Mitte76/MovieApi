@@ -257,11 +257,12 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Tester
 
-- [ ] Skapa ett testprojekt.
-- [ ] Koppla testprojektet till solutionen.
+- [x] Skapa testprojektet `MovieApiTests` med xUnit v3.
+- [x] Koppla testprojektet till solutionen och referera till `MovieApi`.
 - [ ] Implementera minst tre enhetstester för servicelagret.
 - [ ] Testa paging, genrekrav, affärsregler, PATCH och felhantering utöver minimikravet.
-- [ ] Kör relevanta tester för ändringarna.
+- [x] Lägg till och kör ett integrationstest för lyckad PUT av film; verifiera 204 och att värdena sparas via GET.
+- [ ] Kör relevanta tester för övriga ändringar.
 
 ### Dokumentation och kontroll
 
@@ -279,16 +280,17 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Konfiguration och endpoints
 
-- [ ] Bestäm hur API-version anges, till exempel i URL, queryparameter eller header.
-- [ ] Bestäm vilken version som är standard och hur anrop utan version ska hanteras.
-- [ ] Konfigurera API-versionshantering i `MovieApi`.
-- [ ] Ange en första version för befintliga endpoints.
-- [ ] Kontrollera hur befintliga klienter och routes påverkas av versionshanteringen.
+- [x] Bestäm hur API-version anges: URL-segment.
+- [x] Ange standardversion 1.0 i konfigurationen.
+- [ ] Verifiera och dokumentera hur anrop utan versionssegment hanteras.
+- [x] Konfigurera API-versionshantering i `MovieApi`.
+- [x] Ange versioner för befintliga endpoints (v1 och v2 finns).
+- [x] Kontrollera versionsrouten med ett anrop till v1-endpointen.
 - [ ] Konfigurera Swagger/OpenAPI så att tillgängliga versioner visas tydligt.
 
 ### Verifiering och dokumentation
 
-- [ ] Testa anrop med en version som stöds.
+- [x] Testa anrop med en version som stöds.
 - [ ] Testa anrop utan version och med en version som inte stöds.
 - [ ] Testa att Swagger/OpenAPI visar rätt endpoints för varje version.
 - [ ] Dokumentera hur klienter anger API-version i README.
@@ -297,4 +299,4 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 - [ ] Lägg till en bakgrundstjänst som periodiskt tar bort recensioner utöver gränsen när filmer passerar 20-årsgränsen.
 - [ ] Lägg till fler affärsregler eller rapport-/statistikendpoints.
-- [ ] Lägg till integrationstester med riktig testdatabas och API-testserver.
+- [x] Lägg till integrationstest med SQL Server LocalDB och API-testserver (PUT-film).

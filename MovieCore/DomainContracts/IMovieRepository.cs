@@ -11,8 +11,8 @@ namespace MovieCore.DomainContracts
             PagingParameters paging
         );
 
-        Task<Movie?> GetAsync(int id, MovieIncludeOptions include);
-        Task<Movie?> GetForUpdateAsync(int id);
+        Task<Movie?> GetSingleAsync(int id, MovieIncludeOptions include);
+        Task<Movie?> GetSingleForUpdateAsync(int id);
         Task<bool> AnyAsync(int id);
         void Add(Movie movie);
         void Update(Movie movie);

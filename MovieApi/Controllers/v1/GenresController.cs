@@ -5,16 +5,14 @@ using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
 using MovieCore.Models;
-using MovieData;
 
 namespace MovieApi.Controllers.v1
 {
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class GenresController(MovieApiContext context, IUnitOfWork unitOfWork) : ControllerBase
+    public class GenresController(IUnitOfWork unitOfWork) : ControllerBase
     {
-        private readonly MovieApiContext _context = context;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
         [HttpGet]
@@ -100,14 +98,15 @@ namespace MovieApi.Controllers.v1
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteGenre(int id)
         {
-            var genre = await _context.Set<Genre>().FindAsync(id);
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id);
+
             if (genre is null)
             {
                 return NotFound();
             }
 
-            _context.Set<Genre>().Remove(genre);
-            await _context.SaveChangesAsync();
+            _unitOfWork.Genres.Remove(genre);
+            await _unitOfWork.CompleteAsync();
 
             return NoContent();
         }

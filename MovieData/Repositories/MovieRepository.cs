@@ -24,7 +24,7 @@ namespace MovieData.Repositories
             return await _context.Movies.ToListAsync();
         }
 
-        public async Task<Movie?> GetAsync(int id, MovieIncludeOptions include)
+        public async Task<Movie?> GetSingleAsync(int id, MovieIncludeOptions include)
         {
             IQueryable<Movie> query = _context.Movies.AsNoTracking();
 
@@ -61,7 +61,7 @@ namespace MovieData.Repositories
             //return _context.Movies.FirstOrDefaultAsync(movie => movie.Id == id);
         }
 
-        public async Task<Movie?> GetForUpdateAsync(int id)
+        public async Task<Movie?> GetSingleForUpdateAsync(int id)
         {
             var movie = await _context
                 .Movies.Include(movie => movie.Genres)

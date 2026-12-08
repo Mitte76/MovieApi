@@ -61,7 +61,7 @@ namespace MovieApi.Controllers.v2
             var includeActors = include.ShowActors || include.ShowAll;
             var includeGenre = include.ShowGenre || include.ShowAll;
 
-            var movie = await _unitOfWork.Movies.GetAsync(id, include);
+            var movie = await _unitOfWork.Movies.GetSingleAsync(id, include);
 
             if (movie == null)
             {
@@ -84,7 +84,7 @@ namespace MovieApi.Controllers.v2
         [HttpGet("{id}/details")]
         public async Task<ActionResult<MovieDetailedDto>> GetMovieDetails(int id)
         {
-            var movie = await _unitOfWork.Movies.GetAsync(
+            var movie = await _unitOfWork.Movies.GetSingleAsync(
                 id,
                 new MovieIncludeOptions() { ShowAll = true }
             );
@@ -102,7 +102,7 @@ namespace MovieApi.Controllers.v2
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMovie(int id, UpdateMovieDto dtoMovie)
         {
-            var movie = await _unitOfWork.Movies.GetForUpdateAsync(id);
+            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(id);
 
             if (movie is null)
             {
@@ -202,7 +202,7 @@ namespace MovieApi.Controllers.v2
             MovieActorUpdateDto dto
         )
         {
-            var movie = await _unitOfWork.Movies.GetForUpdateAsync(movieId);
+            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(movieId);
             if (movie is null)
             {
                 return NotFound();
@@ -227,13 +227,13 @@ namespace MovieApi.Controllers.v2
             string? role
         )
         {
-            var movie = await _unitOfWork.Movies.GetForUpdateAsync(movieId);
+            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(movieId);
             if (movie is null)
             {
                 return NotFound($"Movie {movieId} was not found.");
             }
 
-            var actor = await _unitOfWork.Actors.GetActorAsync(actorId);
+            var actor = await _unitOfWork.Actors.GetActorAsync(actorId, true);
 
             if (actor is null)
             {
@@ -335,7 +335,7 @@ namespace MovieApi.Controllers.v2
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {
-            var movie = await _unitOfWork.Movies.GetAsync(id, new MovieIncludeOptions());
+            var movie = await _unitOfWork.Movies.GetSingleAsync(id, new MovieIncludeOptions());
             if (movie == null)
             {
                 return NotFound();
