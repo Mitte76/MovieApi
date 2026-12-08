@@ -67,9 +67,9 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [ ] Lägg till referenser från `MovieServices` till `MovieCore` och `MovieServiceContracts`.
 - [ ] Lägg till de projektreferenser som `MoviePresentation` behöver.
 - [ ] Lägg till de referenser `MovieApi` behöver för att koppla ihop implementationerna.
-- [ ] Kontrollera att `MovieCore` inte beror på presentation, services eller databasimplementationer.
+- [x] Kontrollera att `MovieCore` inte beror på presentation, services eller databasimplementationer.
 - [ ] Flytta controllers från `MovieApi` till `MoviePresentation`.
-- [ ] Kontrollera att `MovieApi` ansvarar för uppstart, konfiguration och middleware.
+- [x] Kontrollera att `MovieApi` ansvarar för uppstart, konfiguration och middleware.
 - [ ] Verifiera att hela API:t fungerar efter refaktoreringen.
 
 ## 2. Repository- och Unit of Work-lager
@@ -108,9 +108,9 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 ### Flytta databasåtkomst från controllers
 
 - [x] Flytta filmcontrollerns (`MoviesController`) databasfrågor och ändringar till repositories/Unit of Work.
-- [ ] Flytta skådespelarcontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [x] Flytta skådespelarcontrollerns (`ActorsController`) databasfrågor och ändringar till repositories/Unit of Work.
 - [x] Flytta recensionscontrollerns (`ReviewsController`) databasfrågor och ändringar till repositories/Unit of Work.
-- [ ] Flytta genrecontrollerns databasfrågor och ändringar till repositories/Unit of Work.
+- [x] Flytta genrecontrollerns (`GenresController`) databasfrågor och ändringar till repositories/Unit of Work.
 - [ ] Verifiera att API:ts befintliga beteende fungerar efter flytten.
 
 ## 3. Servicekontrakt, affärslogik och presentation
@@ -237,11 +237,11 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Skådespelare och filmer
 
-- [ ] Lägg till `includeMovies` på `GET /api/actors/{id}`; utelämna fältet när flaggan är av och returnera en lista när den är på.
-- [ ] Säkerställ att filmens include-flaggor styr relationsfälten på listendpointen.
-- [ ] Säkerställ att filmens include-flaggor styr relationsfälten på ID-endpointen.
-- [ ] Utelämna ej begärda relationsfält och returnera `[]` för begärda samlingar utan data.
-- [ ] Säkerställ att `GET /api/movies/{id}/details` returnerar alla sina relaterade fält.
+- [x] Lägg till `includeMovies` på `GET /api/actors/{id}`; utelämna fältet när flaggan är av och returnera en lista när den är på.
+- [x] Säkerställ att filmens include-flaggor styr relationsfälten på listendpointen.
+- [x] Säkerställ att filmens include-flaggor styr relationsfälten på ID-endpointen.
+- [x] Utelämna ej begärda relationsfält och returnera `[]` för begärda samlingar utan data.
+- [x] Säkerställ att `GET /api/movies/{id}/details` returnerar alla sina relaterade fält.
 - [ ] Testa include-flaggor och tomma listor.
 - [ ] Testa detaljendpointens relaterade fält.
 
@@ -262,6 +262,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [ ] Implementera minst tre enhetstester för servicelagret.
 - [ ] Testa paging, genrekrav, affärsregler, PATCH och felhantering utöver minimikravet.
 - [x] Lägg till och kör ett integrationstest för lyckad PUT av film; verifiera 204 och att värdena sparas via GET.
+- [x] Lägg till och kör Actor-integrationstester för GET med/utan `includeMovies`, POST, PUT och DELETE.
 - [ ] Kör relevanta tester för övriga ändringar.
 
 ### Dokumentation och kontroll
