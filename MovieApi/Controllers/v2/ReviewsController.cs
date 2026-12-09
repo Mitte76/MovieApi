@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MovieApi.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
+using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
 using MovieCore.Models;
@@ -19,11 +20,20 @@ namespace MovieApi.Controllers.v2
 
         // GET: api/Review
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<ReviewDto>>> GetReview()
+        public async Task<ActionResult<PagedResult<ReviewDto>>> GetReview(
+            [FromQuery] PagingParameters paging
+        )
         {
-            var reviews = await _unitOfWork.Reviews.GetAllAsync();
+            var reviews = await _unitOfWork.Reviews.GetAllPagedAsync(paging);
 
-            return reviews.Select(DtoMapper.ReviewToDto).ToList();
+            return new PagedResult<ReviewDto>
+            {
+                TotalItems = reviews.TotalItems,
+                CurrentPage = reviews.CurrentPage,
+                PageSize = reviews.PageSize,
+                TotalPages = reviews.TotalPages,
+                Items = reviews.Items.Select(review => DtoMapper.ReviewToDto(review)).ToList(),
+            };
         }
 
         // GET: api/Review/5

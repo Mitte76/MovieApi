@@ -291,7 +291,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Konfigurera API-versionshantering i `MovieApi`.
 - [x] Ange versioner för befintliga endpoints (v1 och v2 finns).
 - [x] Kontrollera versionsrouten med ett anrop till v1-endpointen.
-- [ ] Konfigurera Swagger/OpenAPI så att tillgängliga versioner visas tydligt.
+- [x] Konfigurera Swagger så att tillgängliga versioner visas tydligt.
 
 ### Verifiering och dokumentation
 

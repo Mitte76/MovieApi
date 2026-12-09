@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MovieApi.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
+using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
 using MovieCore.Models;
@@ -19,15 +20,23 @@ namespace MovieApi.Controllers.v2
 
         //GET: api/Actor
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<ActorDetailedDto>>> GetActor(
+        public async Task<ActionResult<PagedResult<ActorDetailedDto>>> GetActor(
+            [FromQuery] PagingParameters paging,
             [FromQuery] bool includeMovies = false
         )
         {
-            var actors = await _unitOfWork.Actors.GetAllAsync(includeMovies);
+            var actors = await _unitOfWork.Actors.GetAllPagedAsync(includeMovies, paging);
 
-            return actors
-                .Select(actor => DtoMapper.ActorToDetailedDto(actor, includeMovies))
-                .ToList();
+            return new PagedResult<ActorDetailedDto>
+            {
+                TotalItems = actors.TotalItems,
+                CurrentPage = actors.CurrentPage,
+                PageSize = actors.PageSize,
+                TotalPages = actors.TotalPages,
+                Items = actors
+                    .Items.Select(actor => DtoMapper.ActorToDetailedDto(actor, includeMovies))
+                    .ToList(),
+            };
         }
 
         // GET: api/Actor/5

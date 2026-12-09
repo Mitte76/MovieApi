@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MovieCore.DomainContracts;
+using MovieCore.DTOs.Query;
 using MovieCore.Models;
 
 namespace MovieData.Repositories
@@ -11,6 +12,33 @@ namespace MovieData.Repositories
         public async Task<IEnumerable<Review>> GetAllAsync()
         {
             return await _context.Reviews.AsNoTracking().ToListAsync();
+        }
+
+        public async Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging)
+        {
+            IQueryable<Review> query = _context.Reviews.AsNoTracking();
+
+            var totalItems = await query.CountAsync();
+            var offset = ((long)paging.Page - 1) * paging.PageSize;
+
+            var items =
+                offset >= totalItems
+                    ? []
+                    : await query
+                        .OrderBy(review => review.Id)
+                        .Skip((int)offset)
+                        .Take(paging.PageSize)
+                        .ToListAsync();
+
+            return new PagedResult<Review>
+            {
+                Items = items,
+                TotalItems = totalItems,
+                CurrentPage = paging.Page,
+                PageSize = paging.PageSize,
+                TotalPages =
+                    totalItems / paging.PageSize + (totalItems % paging.PageSize == 0 ? 0 : 1),
+            };
         }
 
         public async Task<Review?> GetAsync(int id, bool trackChanges)

@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MovieCore.DomainContracts;
+using MovieCore.DTOs.Query;
 using MovieCore.Models;
 
 namespace MovieData.Repositories
@@ -50,18 +51,39 @@ namespace MovieData.Repositories
 
         public async Task<IEnumerable<Actor>> GetAllAsync(bool includeMovies)
         {
-            IQueryable<Actor> query = _context.Actors.AsNoTracking();
-
-            if (includeMovies)
-            {
-                query = query
-                    .Include(actor => actor.MovieActors)
-                        .ThenInclude(movieActor => movieActor.Movie)
-                            .ThenInclude(movie => movie.Genres);
-            }
+            IQueryable<Actor> query = BuildQuery(includeMovies);
             var actors = await query.ToListAsync();
 
             return actors;
+        }
+
+        public async Task<PagedResult<Actor>> GetAllPagedAsync(
+            bool includeMovies,
+            PagingParameters paging
+        )
+        {
+            IQueryable<Actor> query = BuildQuery(includeMovies);
+            var totalItems = await query.CountAsync();
+            var offset = ((long)paging.Page - 1) * paging.PageSize;
+
+            var items =
+                offset >= totalItems
+                    ? []
+                    : await query
+                        .OrderBy(actor => actor.Id)
+                        .Skip((int)offset)
+                        .Take(paging.PageSize)
+                        .ToListAsync();
+
+            return new PagedResult<Actor>
+            {
+                Items = items,
+                TotalItems = totalItems,
+                CurrentPage = paging.Page,
+                PageSize = paging.PageSize,
+                TotalPages =
+                    totalItems / paging.PageSize + (totalItems % paging.PageSize == 0 ? 0 : 1),
+            };
         }
 
         public void Remove(Actor actor)
@@ -72,6 +94,21 @@ namespace MovieData.Repositories
         public Task<bool> AnyAsync(int id)
         {
             return _context.Actors.AnyAsync(actor => actor.Id == id);
+        }
+
+        private IQueryable<Actor> BuildQuery(bool includeMovies)
+        {
+            IQueryable<Actor> query = _context.Actors.AsNoTracking();
+
+            if (includeMovies)
+            {
+                query = query
+                    .Include(actor => actor.MovieActors)
+                        .ThenInclude(movieActor => movieActor.Movie)
+                            .ThenInclude(movie => movie.Genres);
+            }
+
+            return query;
         }
     }
 }

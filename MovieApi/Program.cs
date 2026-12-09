@@ -1,8 +1,11 @@
 using Asp.Versioning;
+using Asp.Versioning.ApiExplorer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using MovieCore.DomainContracts;
 using MovieData;
 using MovieData.Repositories;
+using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace MovieApi
 {
@@ -37,6 +40,18 @@ namespace MovieApi
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
             builder.Services.AddSwaggerGen();
+            builder.Services.AddOptions<SwaggerGenOptions>()
+                .Configure<IApiVersionDescriptionProvider>((options, provider) =>
+                {
+                    foreach (var description in provider.ApiVersionDescriptions)
+                    {
+                        options.SwaggerDoc(description.GroupName, new OpenApiInfo
+                        {
+                            Title = "Movie API",
+                            Version = description.ApiVersion.ToString(),
+                        });
+                    }
+                });
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             var app = builder.Build();
@@ -52,7 +67,20 @@ namespace MovieApi
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
-                app.UseSwaggerUI();
+                app.UseSwaggerUI(options =>
+                {
+                    var provider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
+                    foreach (var description in provider.ApiVersionDescriptions)
+                    {
+                        var label = description.GroupName == "v2"
+                            ? "V2 (with pagination)"
+                            : description.GroupName.ToUpperInvariant();
+                        options.SwaggerEndpoint(
+                            $"{description.GroupName}/swagger.json",
+                            label
+                        );
+                    }
+                });
                 app.MapOpenApi();
             }
 

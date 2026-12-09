@@ -30,7 +30,7 @@ dotnet run --project MovieApi\MovieApi.csproj --launch-profile https
 
 Migrationer körs **inte** automatiskt vid appstart. Appen kör däremot seedning vid uppstart, så databasen behöver vara uppdaterad innan appen startas. Seedningen innehåller exempel på filmer, detaljer, recensioner, skådespelare, genrer och roller.
 
-Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
+Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
 
 ## Datamodell
 
