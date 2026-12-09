@@ -19,11 +19,11 @@ namespace MovieData.Repositories
             return genres;
         }
 
-        public async Task<Genre?> GetSingleGenreAsync(int id)
+        public async Task<Genre?> GetSingleGenreAsync(int id, bool trackChanges)
         {
-            var genre = await _context.Set<Genre>().FirstOrDefaultAsync(genre => genre.Id == id);
+            var query = _context.Set<Genre>().Where(genre => genre.Id == id);
 
-            return genre;
+            return await (trackChanges ? query : query.AsNoTracking()).FirstOrDefaultAsync();
         }
 
         public async Task<IEnumerable<Genre>> GetGenresForMovieAsync(int[] genreIds)

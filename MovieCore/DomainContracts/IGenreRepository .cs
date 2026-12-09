@@ -5,7 +5,7 @@ namespace MovieCore.DomainContracts
     public interface IGenreRepository
     {
         Task<IEnumerable<Genre>> GetAllGenresAsync();
-        Task<Genre?> GetSingleGenreAsync(int id);
+        Task<Genre?> GetSingleGenreAsync(int id, bool trackChanges);
         Task<IEnumerable<Genre>> GetGenresForMovieAsync(int[] genreIds);
         Task<bool> AnyWithNameAsync(string genreName, int? excludeGenreId = null);
         void Add(Genre genre);

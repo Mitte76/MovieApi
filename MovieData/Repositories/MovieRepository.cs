@@ -24,9 +24,13 @@ namespace MovieData.Repositories
             return await _context.Movies.ToListAsync();
         }
 
-        public async Task<Movie?> GetSingleAsync(int id, MovieIncludeOptions include)
+        public async Task<Movie?> GetSingleAsync(
+            int id,
+            MovieIncludeOptions include,
+            bool trackChanges
+        )
         {
-            IQueryable<Movie> query = _context.Movies.AsNoTracking();
+            IQueryable<Movie> query = trackChanges ? _context.Movies : _context.Movies.AsNoTracking();
 
             if (include.ShowDetails || include.ShowAll)
             {

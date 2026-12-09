@@ -30,7 +30,7 @@ namespace MovieApi.Controllers.v1
         [HttpGet("{id}")]
         public async Task<ActionResult<ReviewDto>> GetReview(int id)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id);
+            var review = await _unitOfWork.Reviews.GetAsync(id, false);
 
             if (review == null)
             {
@@ -45,7 +45,7 @@ namespace MovieApi.Controllers.v1
         [HttpPut("{id}")]
         public async Task<IActionResult> PutReview(int id, ReviewUpdateDto dto)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id);
+            var review = await _unitOfWork.Reviews.GetAsync(id, true);
             if (review is null)
             {
                 return NotFound();
@@ -108,7 +108,7 @@ namespace MovieApi.Controllers.v1
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReview(int id)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id);
+            var review = await _unitOfWork.Reviews.GetAsync(id, true);
             if (review == null)
             {
                 return NotFound();

@@ -60,7 +60,7 @@ namespace MovieApi.Controllers.v1
             var includeActors = include.ShowActors || include.ShowAll;
             var includeGenre = include.ShowGenre || include.ShowAll;
 
-            var movie = await _unitOfWork.Movies.GetSingleAsync(id, include);
+            var movie = await _unitOfWork.Movies.GetSingleAsync(id, include, false);
 
             if (movie == null)
             {
@@ -85,7 +85,8 @@ namespace MovieApi.Controllers.v1
         {
             var movie = await _unitOfWork.Movies.GetSingleAsync(
                 id,
-                new MovieIncludeOptions() { ShowAll = true }
+                new MovieIncludeOptions() { ShowAll = true },
+                false
             );
 
             if (movie == null)
@@ -334,7 +335,7 @@ namespace MovieApi.Controllers.v1
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {
-            var movie = await _unitOfWork.Movies.GetSingleAsync(id, new MovieIncludeOptions());
+            var movie = await _unitOfWork.Movies.GetSingleAsync(id, new MovieIncludeOptions(), true);
             if (movie == null)
             {
                 return NotFound();

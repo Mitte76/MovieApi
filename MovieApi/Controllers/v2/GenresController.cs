@@ -25,7 +25,7 @@ namespace MovieApi.Controllers.v2
         [HttpGet("{id:int}")]
         public async Task<ActionResult<GenreDto>> GetGenre(int id)
         {
-            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id);
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, false);
 
             if (genre is null)
             {
@@ -66,7 +66,7 @@ namespace MovieApi.Controllers.v2
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutGenre(int id, GenreCreateDto dto)
         {
-            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id);
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, true);
             if (genre is null)
             {
                 return NotFound();
@@ -98,7 +98,7 @@ namespace MovieApi.Controllers.v2
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteGenre(int id)
         {
-            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id);
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, true);
 
             if (genre is null)
             {
