@@ -3,11 +3,16 @@ using Microsoft.AspNetCore.Mvc;
 using MovieApi.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
+using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.Models;
 
 namespace MovieApi.Controllers.v2
 {
+    /// <summary>
+    /// Provides version 2 endpoints for managing genres.
+    /// </summary>
+    /// <param name="unitOfWork">The unit of work used to access genres.</param>
     [ApiController]
     [ApiVersion("2.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
@@ -15,13 +20,33 @@ namespace MovieApi.Controllers.v2
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
+        /// <summary>
+        /// Gets a page of genres ordered by name.
+        /// </summary>
+        /// <param name="paging">The requested page and page size.</param>
+        /// <returns>The requested genres and paging metadata.</returns>
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<GenreDto>>> GetGenres()
+        public async Task<ActionResult<PagedResult<GenreDto>>> GetGenres(
+            [FromQuery] PagingParameters paging
+        )
         {
-            var genres = await _unitOfWork.Genres.GetAllGenresAsync();
-            return genres.Select(DtoMapper.GenreToDto).ToList();
+            var genres = await _unitOfWork.Genres.GetAllGenresPagedAsync(paging);
+
+            return new PagedResult<GenreDto>
+            {
+                TotalItems = genres.TotalItems,
+                CurrentPage = genres.CurrentPage,
+                PageSize = genres.PageSize,
+                TotalPages = genres.TotalPages,
+                Items = genres.Items.Select(movie => DtoMapper.GenreToDto(movie)).ToList(),
+            };
         }
 
+        /// <summary>
+        /// Gets a genre by ID.
+        /// </summary>
+        /// <param name="id">The genre ID.</param>
+        /// <returns>The genre, or a not-found response.</returns>
         [HttpGet("{id:int}")]
         public async Task<ActionResult<GenreDto>> GetGenre(int id)
         {
@@ -35,6 +60,11 @@ namespace MovieApi.Controllers.v2
             return DtoMapper.GenreToDto(genre);
         }
 
+        /// <summary>
+        /// Creates a genre with a unique, non-empty name.
+        /// </summary>
+        /// <param name="dto">The genre data.</param>
+        /// <returns>The created genre, or a validation error.</returns>
         [HttpPost]
         public async Task<ActionResult<GenreDto>> PostGenre(GenreCreateDto dto)
         {
@@ -63,6 +93,12 @@ namespace MovieApi.Controllers.v2
             return CreatedAtAction(nameof(GetGenre), new { id = genre.Id }, genreDto);
         }
 
+        /// <summary>
+        /// Updates a genre's name.
+        /// </summary>
+        /// <param name="id">The genre ID.</param>
+        /// <param name="dto">The updated genre data.</param>
+        /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutGenre(int id, GenreCreateDto dto)
         {
@@ -95,6 +131,11 @@ namespace MovieApi.Controllers.v2
             return NoContent();
         }
 
+        /// <summary>
+        /// Deletes a genre by ID.
+        /// </summary>
+        /// <param name="id">The genre ID.</param>
+        /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteGenre(int id)
         {

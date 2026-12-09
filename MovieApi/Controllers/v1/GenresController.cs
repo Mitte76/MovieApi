@@ -8,6 +8,10 @@ using MovieCore.Models;
 
 namespace MovieApi.Controllers.v1
 {
+    /// <summary>
+    /// Provides version 1 endpoints for managing genres.
+    /// </summary>
+    /// <param name="unitOfWork">The unit of work used to access genres.</param>
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
@@ -15,6 +19,10 @@ namespace MovieApi.Controllers.v1
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
+        /// <summary>
+        /// Gets all genres ordered by name.
+        /// </summary>
+        /// <returns>The list of genres.</returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<GenreDto>>> GetGenres()
         {
@@ -22,6 +30,11 @@ namespace MovieApi.Controllers.v1
             return genres.Select(DtoMapper.GenreToDto).ToList();
         }
 
+        /// <summary>
+        /// Gets a genre by ID.
+        /// </summary>
+        /// <param name="id">The genre ID.</param>
+        /// <returns>The genre, or a not-found response.</returns>
         [HttpGet("{id:int}")]
         public async Task<ActionResult<GenreDto>> GetGenre(int id)
         {
@@ -35,6 +48,11 @@ namespace MovieApi.Controllers.v1
             return DtoMapper.GenreToDto(genre);
         }
 
+        /// <summary>
+        /// Creates a genre with a unique, non-empty name.
+        /// </summary>
+        /// <param name="dto">The genre data.</param>
+        /// <returns>The created genre, or a validation error.</returns>
         [HttpPost]
         public async Task<ActionResult<GenreDto>> PostGenre(GenreCreateDto dto)
         {
@@ -63,6 +81,12 @@ namespace MovieApi.Controllers.v1
             return CreatedAtAction(nameof(GetGenre), new { id = genre.Id }, genreDto);
         }
 
+        /// <summary>
+        /// Updates a genre's name.
+        /// </summary>
+        /// <param name="id">The genre ID.</param>
+        /// <param name="dto">The updated genre data.</param>
+        /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutGenre(int id, GenreCreateDto dto)
         {
@@ -95,6 +119,11 @@ namespace MovieApi.Controllers.v1
             return NoContent();
         }
 
+        /// <summary>
+        /// Deletes a genre by ID.
+        /// </summary>
+        /// <param name="id">The genre ID.</param>
+        /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteGenre(int id)
         {

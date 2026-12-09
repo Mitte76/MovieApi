@@ -11,6 +11,8 @@ using MovieCore.Models;
 
 namespace MovieApi.Controllers.v2
 {
+    /// <summary>Provides version 2 endpoints for managing reviews.</summary>
+    /// <param name="unitOfWork">The unit of work used to access reviews and movies.</param>
     [ApiController]
     [ApiVersion("2.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
@@ -18,7 +20,9 @@ namespace MovieApi.Controllers.v2
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
-        // GET: api/Review
+        /// <summary>Gets a page of reviews.</summary>
+        /// <param name="paging">The requested page and page size.</param>
+        /// <returns>The reviews and paging metadata.</returns>
         [HttpGet]
         public async Task<ActionResult<PagedResult<ReviewDto>>> GetReview(
             [FromQuery] PagingParameters paging
@@ -36,7 +40,9 @@ namespace MovieApi.Controllers.v2
             };
         }
 
-        // GET: api/Review/5
+        /// <summary>Gets a review by ID.</summary>
+        /// <param name="id">The review ID.</param>
+        /// <returns>The review, or a not-found response.</returns>
         [HttpGet("{id}")]
         public async Task<ActionResult<ReviewDto>> GetReview(int id)
         {
@@ -51,7 +57,10 @@ namespace MovieApi.Controllers.v2
             return reviewDto;
         }
 
-        // PUT: api/Review/5
+        /// <summary>Updates a review.</summary>
+        /// <param name="id">The review ID.</param>
+        /// <param name="dto">The updated review data, including its movie ID.</param>
+        /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
         public async Task<IActionResult> PutReview(int id, ReviewUpdateDto dto)
         {
@@ -88,6 +97,9 @@ namespace MovieApi.Controllers.v2
             return NoContent();
         }
 
+        /// <summary>Creates a review for an existing movie.</summary>
+        /// <param name="reviewDto">The review data, including its movie ID.</param>
+        /// <returns>The created review, a not-found response, or a validation error.</returns>
         [HttpPost]
         public async Task<ActionResult<ReviewDto>> PostReview(ReviewCreateDto reviewDto)
         {
@@ -114,7 +126,9 @@ namespace MovieApi.Controllers.v2
             );
         }
 
-        // DELETE: api/Review/5
+        /// <summary>Deletes a review by ID.</summary>
+        /// <param name="id">The review ID.</param>
+        /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReview(int id)
         {

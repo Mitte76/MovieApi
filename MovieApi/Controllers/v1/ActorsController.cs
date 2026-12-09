@@ -10,6 +10,8 @@ using MovieCore.Models;
 
 namespace MovieApi.Controllers.v1
 {
+    /// <summary>Provides version 1 endpoints for managing actors.</summary>
+    /// <param name="unitOfWork">The unit of work used to access actors.</param>
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
@@ -17,7 +19,9 @@ namespace MovieApi.Controllers.v1
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
-        //GET: api/Actor
+        /// <summary>Gets all actors.</summary>
+        /// <param name="includeMovies">Whether to include each actor's movies.</param>
+        /// <returns>The list of actors.</returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ActorDetailedDto>>> GetActor(
             [FromQuery] bool includeMovies = false
@@ -30,7 +34,10 @@ namespace MovieApi.Controllers.v1
                 .ToList();
         }
 
-        // GET: api/Actor/5
+        /// <summary>Gets an actor by ID.</summary>
+        /// <param name="id">The actor ID.</param>
+        /// <param name="includeMovies">Whether to include the actor's movies.</param>
+        /// <returns>The actor, or a not-found response.</returns>
         [HttpGet("{id}")]
         public async Task<ActionResult<ActorDetailedDto>> GetActor(
             int id,
@@ -46,7 +53,10 @@ namespace MovieApi.Controllers.v1
             return DtoMapper.ActorToDetailedDto(actor, includeMovies);
         }
 
-        // PUT: api/Actor/5
+        /// <summary>Updates an actor.</summary>
+        /// <param name="id">The actor ID.</param>
+        /// <param name="dto">The updated actor data.</param>
+        /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
         {
@@ -77,7 +87,9 @@ namespace MovieApi.Controllers.v1
             return NoContent();
         }
 
-        // POST: api/Actor
+        /// <summary>Creates an actor.</summary>
+        /// <param name="dto">The actor data.</param>
+        /// <returns>The created actor, or a validation error.</returns>
         [HttpPost]
         public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto dto)
         {
@@ -90,7 +102,9 @@ namespace MovieApi.Controllers.v1
             return CreatedAtAction(nameof(GetActor), new { id = actor.Id }, actorDto);
         }
 
-        // DELETE: api/Actor/5
+        /// <summary>Deletes an actor by ID.</summary>
+        /// <param name="id">The actor ID.</param>
+        /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteActor(int id)
         {

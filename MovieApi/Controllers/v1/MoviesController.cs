@@ -10,6 +10,8 @@ using MovieCore.Models;
 
 namespace MovieApi.Controllers.v1
 {
+    /// <summary>Provides version 1 endpoints for managing movies and their actors.</summary>
+    /// <param name="unitOfWork">The unit of work used to access movie data.</param>
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
@@ -17,8 +19,10 @@ namespace MovieApi.Controllers.v1
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
-        // GET: api/Movies?showAll=true
-        // GET: api/Movies?showRoles=true&showReviews=true&genre=Crime&year=1992&actor=Harvey%20Keitel
+        /// <summary>Gets movies matching the requested filters.</summary>
+        /// <param name="include">Related data to include.</param>
+        /// <param name="filter">Filters applied to the movies.</param>
+        /// <returns>The matching movies.</returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MovieDetailedDto>>> GetMovie(
             [FromQuery] MovieIncludeOptions include,
@@ -47,7 +51,10 @@ namespace MovieApi.Controllers.v1
                 .ToList();
         }
 
-        // GET: api/Movies/5
+        /// <summary>Gets a movie by ID.</summary>
+        /// <param name="id">The movie ID.</param>
+        /// <param name="include">Related data to include.</param>
+        /// <returns>The movie, or a not-found response.</returns>
         [HttpGet("{id}")]
         public async Task<ActionResult<MovieDetailedDto>> GetMovie(
             int id,
@@ -79,7 +86,9 @@ namespace MovieApi.Controllers.v1
             return movieDetailedDto;
         }
 
-        // GET: api/Movies/5/details
+        /// <summary>Gets a movie with its related data.</summary>
+        /// <param name="id">The movie ID.</param>
+        /// <returns>The movie, or a not-found response.</returns>
         [HttpGet("{id}/details")]
         public async Task<ActionResult<MovieDetailedDto>> GetMovieDetails(int id)
         {
@@ -98,7 +107,10 @@ namespace MovieApi.Controllers.v1
             return movieDetailedDto;
         }
 
-        // PUT: api/Movies/5
+        /// <summary>Updates a movie and its supplied related data.</summary>
+        /// <param name="id">The movie ID.</param>
+        /// <param name="dtoMovie">The updated movie data.</param>
+        /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMovie(int id, UpdateMovieDto dtoMovie)
         {
@@ -184,6 +196,10 @@ namespace MovieApi.Controllers.v1
             return NoContent();
         }
 
+        /// <summary>Links an actor to a movie with an optional role.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="dto">The actor ID and role.</param>
+        /// <returns>The created association, a not-found response, a conflict, or a validation error.</returns>
         [HttpPost("{movieId:int}/actors")]
         public Task<ActionResult<MovieActorDto>> AddActorToMovie(
             int movieId,
@@ -191,10 +207,19 @@ namespace MovieApi.Controllers.v1
         ) => AddMovieActorAsync(movieId, dto.ActorId, dto.Role);
 
         //TODO ta bort?
+        /// <summary>Links an actor to a movie without a role.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="actorId">The actor ID.</param>
+        /// <returns>The created association, a not-found response, or a conflict.</returns>
         [HttpPost("{movieId:int}/actors/{actorId:int}")]
         public Task<ActionResult<MovieActorDto>> AddActorToMovie(int movieId, int actorId) =>
             AddMovieActorAsync(movieId, actorId, null);
 
+        /// <summary>Updates the role of an actor linked to a movie.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="actorId">The actor ID.</param>
+        /// <param name="dto">The updated role.</param>
+        /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{movieId:int}/actors/{actorId:int}")]
         public async Task<IActionResult> UpdateMovieActorRole(
             int movieId,
@@ -263,8 +288,9 @@ namespace MovieApi.Controllers.v1
             );
         }
 
-        // POST: api/Movies
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
+        /// <summary>Creates a movie.</summary>
+        /// <param name="dtoMovie">The movie data and its related data.</param>
+        /// <returns>The created movie, or a validation error.</returns>
         [HttpPost]
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dtoMovie)
         {
@@ -331,7 +357,9 @@ namespace MovieApi.Controllers.v1
             );
         }
 
-        // DELETE: api/Movies/5
+        /// <summary>Deletes a movie by ID.</summary>
+        /// <param name="id">The movie ID.</param>
+        /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {

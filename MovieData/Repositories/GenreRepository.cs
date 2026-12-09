@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MovieCore.DomainContracts;
+using MovieCore.DTOs.Query;
 using MovieCore.Models;
 
 namespace MovieData.Repositories
@@ -17,6 +18,33 @@ namespace MovieData.Repositories
                 .ToListAsync();
 
             return genres;
+        }
+
+        public async Task<PagedResult<Genre>> GetAllGenresPagedAsync(PagingParameters paging)
+        {
+            IQueryable<Genre> query = _context.Set<Genre>().AsNoTracking();
+
+            var totalItems = await query.CountAsync();
+            var offset = ((long)paging.Page - 1) * paging.PageSize;
+
+            var items =
+                offset >= totalItems
+                    ? []
+                    : await query
+                        .OrderBy(genre => genre.GenreName)
+                        .Skip((int)offset)
+                        .Take(paging.PageSize)
+                        .ToListAsync();
+
+            return new PagedResult<Genre>
+            {
+                Items = items,
+                TotalItems = totalItems,
+                CurrentPage = paging.Page,
+                PageSize = paging.PageSize,
+                TotalPages =
+                    totalItems / paging.PageSize + (totalItems % paging.PageSize == 0 ? 0 : 1),
+            };
         }
 
         public async Task<Genre?> GetSingleGenreAsync(int id, bool trackChanges)

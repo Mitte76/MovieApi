@@ -40,18 +40,24 @@ namespace MovieApi
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
             builder.Services.AddSwaggerGen();
-            builder.Services.AddOptions<SwaggerGenOptions>()
-                .Configure<IApiVersionDescriptionProvider>((options, provider) =>
-                {
-                    foreach (var description in provider.ApiVersionDescriptions)
+            builder
+                .Services.AddOptions<SwaggerGenOptions>()
+                .Configure<IApiVersionDescriptionProvider>(
+                    (options, provider) =>
                     {
-                        options.SwaggerDoc(description.GroupName, new OpenApiInfo
+                        foreach (var description in provider.ApiVersionDescriptions)
                         {
-                            Title = "Movie API",
-                            Version = description.ApiVersion.ToString(),
-                        });
+                            options.SwaggerDoc(
+                                description.GroupName,
+                                new OpenApiInfo
+                                {
+                                    Title = "Movie API",
+                                    Version = description.ApiVersion.ToString(),
+                                }
+                            );
+                        }
                     }
-                });
+                );
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             var app = builder.Build();
@@ -69,16 +75,15 @@ namespace MovieApi
                 app.UseSwagger();
                 app.UseSwaggerUI(options =>
                 {
-                    var provider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
+                    var provider =
+                        app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
                     foreach (var description in provider.ApiVersionDescriptions)
                     {
-                        var label = description.GroupName == "v2"
-                            ? "V2 (with pagination)"
-                            : description.GroupName.ToUpperInvariant();
-                        options.SwaggerEndpoint(
-                            $"{description.GroupName}/swagger.json",
-                            label
-                        );
+                        var label =
+                            description.GroupName == "v2"
+                                ? "V2 (with pagination)"
+                                : description.GroupName.ToUpperInvariant();
+                        options.SwaggerEndpoint($"{description.GroupName}/swagger.json", label);
                     }
                 });
                 app.MapOpenApi();
