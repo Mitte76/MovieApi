@@ -1,12 +1,12 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using MovieApi.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
 using MovieCore.Models;
+using MovieServices.Mapping;
 
 namespace MovieApi.Controllers.v1
 {
@@ -363,7 +363,11 @@ namespace MovieApi.Controllers.v1
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {
-            var movie = await _unitOfWork.Movies.GetSingleAsync(id, new MovieIncludeOptions(), true);
+            var movie = await _unitOfWork.Movies.GetSingleAsync(
+                id,
+                new MovieIncludeOptions(),
+                true
+            );
             if (movie == null)
             {
                 return NotFound();

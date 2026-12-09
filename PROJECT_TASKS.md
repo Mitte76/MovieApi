@@ -305,3 +305,11 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [ ] Lägg till en bakgrundstjänst som periodiskt tar bort recensioner utöver gränsen när filmer passerar 20-årsgränsen.
 - [ ] Lägg till fler affärsregler eller rapport-/statistikendpoints.
 - [x] Lägg till integrationstest med SQL Server LocalDB och API-testserver (PUT-film).
+
+## Sammanfattning
+
+- Klara tasks: **83**
+- Ej klara tasks: **100**
+- Totalt: **183**
+
+Uppdatera siffrorna när checklistans status ändras.
