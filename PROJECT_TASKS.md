@@ -85,7 +85,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Implementera `Update`.
 - [x] Implementera `Remove`.
 - [x] Lägg till stöd för filtrering och valbar inläsning av relationer.
-- [ ] Lägg till stöd för paging i v2.
+- [x] Lägg till stöd för paging i v2.
 
 ### Övriga repositories
 
@@ -117,11 +117,11 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Kontrakt och services
 
-- [ ] Skapa servicegränssnitt för filmer.
-- [ ] Skapa servicegränssnitt för skådespelare.
-- [ ] Skapa servicegränssnitt för recensioner.
-- [ ] Skapa servicegränssnitt för genrer och eventuella övriga resurser.
-- [ ] Skapa `IServiceManager` med serviceegenskaper.
+- [x] Skapa servicegränssnitt för filmer.
+- [x] Skapa servicegränssnitt för skådespelare.
+- [x] Skapa servicegränssnitt för recensioner.
+- [x] Skapa servicegränssnitt för genrer och eventuella övriga resurser.
+- [x] Skapa `IServiceManager` med serviceegenskaper.
 - [ ] Implementera service för filmer med `IUnitOfWork`.
 - [ ] Implementera service för skådespelare med `IUnitOfWork`.
 - [ ] Implementera service för recensioner med `IUnitOfWork`.
@@ -145,20 +145,20 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Parametrar och resultat
 
-- [ ] Skapa ett pagingobjekt med `page` (standard `1`) och `pageSize` (standard `10`).
-- [ ] Begränsa `pageSize` till högst `100`.
-- [ ] Skapa en generisk `PagedResult<T>` eller motsvarande.
-- [ ] Returnera `totalItems`, `currentPage`, `totalPages` och `pageSize` i body eller header.
+- [x] Skapa ett pagingobjekt med `page` (standard `1`) och `pageSize` (standard `10`).
+- [x] Begränsa `pageSize` till högst `100`.
+- [x] Skapa en generisk `PagedResult<T>` eller motsvarande.
+- [x] Returnera `totalItems`, `currentPage`, `totalPages` och `pageSize` i body eller header.
 
 ### Endpoints och verifiering
 
-- [ ] Lägg till paging på filmlistan.
-- [ ] Lägg till paging på skådespelarlistan.
-- [ ] Lägg till paging på recensionslistan.
-- [ ] Lägg till paging på genrelistan och eventuella andra listendpoints.
-- [ ] Använd `[FromQuery]` för pagingobjektet i controllers.
-- [ ] Lägg till tester för standardvärden och maxgräns.
-- [ ] Lägg till tester för sidindelning och metadata, inklusive tomma resultat och sista sidan.
+- [x] Lägg till paging på filmlistan.
+- [x] Lägg till paging på skådespelarlistan.
+- [x] Lägg till paging på recensionslistan.
+- [x] Lägg till paging på genrelistan och eventuella andra listendpoints.
+- [x] Använd `[FromQuery]` för pagingobjektet i controllers.
+- [x] Lägg till tester för standardvärden och maxgräns.
+- [x] Lägg till tester för sidindelning och metadata, inklusive tomma resultat och sista sidan.
 
 ## 5. Genrekrav och filmdata
 
