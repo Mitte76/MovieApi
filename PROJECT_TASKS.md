@@ -270,6 +270,10 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [ ] Uppdatera README med projektstruktur och beroenderiktning.
 - [ ] Uppdatera README med konfiguration och migrationsflöde.
 - [ ] Uppdatera README med pagingformat och aktuella endpoints.
+- [x] Aktivera `GenerateDocumentationFile` i MovieCore, MovieData och MovieApi.
+- [ ] Skriv XML-kommentarer (`summary`, `param`, `returns`, `inheritdoc`) på publika interfaces, modeller, DTO:er och controllers.
+- [ ] Låt Swagger läsa XML-kommentarerna (`IncludeXmlComments`).
+- [ ] Installera och konfigurera DocFX (`docfx.json`) och generera dokumentationen.
 - [ ] Bygg hela solutionen.
 - [ ] Starta API:t och kontrollera Swagger.
 - [ ] Kontrollera representativa lyckade och felaktiga requests.

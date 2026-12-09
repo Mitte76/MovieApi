@@ -20,7 +20,7 @@ namespace MovieApi.Controllers.v2
         // GET: api/Movies?showAll=true
         // GET: api/Movies?showRoles=true&showReviews=true&genre=Crime&year=1992&actor=Harvey%20Keitel
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<MovieDetailedDto>>> GetMovie(
+        public async Task<ActionResult<PagedResult<MovieDetailedDto>>> GetMovie(
             [FromQuery] MovieIncludeOptions include,
             [FromQuery] MovieFilter filter,
             [FromQuery] PagingParameters paging
@@ -32,20 +32,27 @@ namespace MovieApi.Controllers.v2
             var includeRoles = include.ShowRoles || include.ShowAll;
             var includeGenre = include.ShowGenre || include.ShowAll;
 
-            var movies = await _unitOfWork.Movies.GetAllFilteredAsync(filter, include, paging);
+            var movies = await _unitOfWork.Movies.GetAllFilteredPagedAsync(filter, include, paging);
 
-            return movies
-                .Select(movie =>
-                    DtoMapper.MovieToDetailedDto(
-                        movie,
-                        includeRoles,
-                        includeActors,
-                        includeDetails,
-                        includeGenre,
-                        includeReviews
+            return new PagedResult<MovieDetailedDto>
+            {
+                TotalItems = movies.TotalItems,
+                CurrentPage = movies.CurrentPage,
+                PageSize = movies.PageSize,
+                TotalPages = movies.TotalPages,
+                Items = movies
+                    .Items.Select(movie =>
+                        DtoMapper.MovieToDetailedDto(
+                            movie,
+                            includeRoles,
+                            includeActors,
+                            includeDetails,
+                            includeGenre,
+                            includeReviews
+                        )
                     )
-                )
-                .ToList();
+                    .ToList(),
+            };
         }
 
         // GET: api/Movies/5
@@ -336,7 +343,11 @@ namespace MovieApi.Controllers.v2
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {
-            var movie = await _unitOfWork.Movies.GetSingleAsync(id, new MovieIncludeOptions(), true);
+            var movie = await _unitOfWork.Movies.GetSingleAsync(
+                id,
+                new MovieIncludeOptions(),
+                true
+            );
             if (movie == null)
             {
                 return NotFound();

@@ -53,6 +53,8 @@ På list- och ID-anropen kan `showDetails`, `showReviews`, `showActors`, `showRo
 
 Filmlistan kan även filtreras med `genre`, `year` och `actor`. Dessa jämförs med hela värdet; jämförelsens skiftlägeskänslighet beror på databasens kollation.
 
+`GET /api/v2/movies` returnerar ett objekt med `items`, `totalItems`, `currentPage`, `pageSize` och `totalPages`. Använd exempelvis `?page=2&pageSize=10`. Standard är sida 1 och 10 filmer per sida; `pageSize` begränsas till 1–100 och `page` till minst 1. Antalet räknas efter filtrering, och en sida utanför resultatet har en tom `items`-lista. `GET /api/v1/movies` returnerar fortfarande en vanlig lista utan paging.
+
 ```http
 GET /api/movies?showRoles=true&genre=Crime&year=1992&actor=Harvey%20Keitel
 GET /api/movies/2?showAll=true

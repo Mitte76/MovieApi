@@ -30,7 +30,9 @@ namespace MovieData.Repositories
             bool trackChanges
         )
         {
-            IQueryable<Movie> query = trackChanges ? _context.Movies : _context.Movies.AsNoTracking();
+            IQueryable<Movie> query = trackChanges
+                ? _context.Movies
+                : _context.Movies.AsNoTracking();
 
             if (include.ShowDetails || include.ShowAll)
             {
@@ -57,12 +59,6 @@ namespace MovieData.Repositories
             var movie = await query.FirstOrDefaultAsync(movie => movie.Id == id);
 
             return movie;
-            //if (movie == null)
-            //{
-            //    return NotFound();
-            //}
-
-            //return _context.Movies.FirstOrDefaultAsync(movie => movie.Id == id);
         }
 
         public async Task<Movie?> GetSingleForUpdateAsync(int id)
@@ -79,8 +75,46 @@ namespace MovieData.Repositories
 
         public async Task<IEnumerable<Movie>> GetAllFilteredAsync(
             MovieFilter filter,
+            MovieIncludeOptions include
+        )
+        {
+            return await BuildFilteredQuery(filter, include).ToListAsync();
+        }
+
+        /// <inheritdoc />
+        public async Task<PagedResult<Movie>> GetAllFilteredPagedAsync(
+            MovieFilter filter,
             MovieIncludeOptions include,
-            PagingParameters? paging
+            PagingParameters paging
+        )
+        {
+            var query = BuildFilteredQuery(filter, include);
+            var totalItems = await query.CountAsync();
+            var offset = ((long)paging.Page - 1) * paging.PageSize;
+
+            var items =
+                offset >= totalItems
+                    ? []
+                    : await query
+                        .OrderBy(movie => movie.Id)
+                        .Skip((int)offset)
+                        .Take(paging.PageSize)
+                        .ToListAsync();
+
+            return new PagedResult<Movie>
+            {
+                Items = items,
+                TotalItems = totalItems,
+                CurrentPage = paging.Page,
+                PageSize = paging.PageSize,
+                TotalPages =
+                    totalItems / paging.PageSize + (totalItems % paging.PageSize == 0 ? 0 : 1),
+            };
+        }
+
+        private IQueryable<Movie> BuildFilteredQuery(
+            MovieFilter filter,
+            MovieIncludeOptions include
         )
         {
             IQueryable<Movie> query = _context.Movies.AsNoTracking();
@@ -129,9 +163,7 @@ namespace MovieData.Repositories
                 query = query.Include(movie => movie.Genres);
             }
 
-            var movies = await query.ToListAsync();
-
-            return movies;
+            return query;
         }
 
         public void Remove(Movie movie)
