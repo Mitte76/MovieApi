@@ -51,12 +51,6 @@ namespace MovieCore.DomainContracts
         void Add(Genre genre);
 
         /// <summary>
-        /// Marks a genre as updated.
-        /// </summary>
-        /// <param name="genre">The genre to update.</param>
-        void Update(Genre genre);
-
-        /// <summary>
         /// Removes a genre from the repository.
         /// </summary>
         /// <param name="genre">The genre to remove.</param>

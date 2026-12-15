@@ -2,7 +2,9 @@
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
+using MovieCore.Models;
 using MovieServiceContracts.Genres;
+using MovieServiceContracts.Results;
 using MovieServices.Mapping;
 
 namespace MovieServices.Genres
@@ -16,15 +18,46 @@ namespace MovieServices.Genres
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
         /// <inheritdoc />
-        public Task<GenreDto> CreateGenreAsync(GenreCreateDto dto)
+        public async Task<ServiceResult<GenreDto>> CreateGenreAsync(GenreCreateDto dto)
         {
-            throw new NotImplementedException();
+            var genreName = dto.GenreName.Trim();
+            if (string.IsNullOrWhiteSpace(genreName))
+            {
+                return ServiceResult<GenreDto>.Failure(
+                    new ServiceError(ServiceErrorType.Validation, "Genre name must not be empty")
+                );
+            }
+
+            if (await _unitOfWork.Genres.AnyWithNameAsync(genreName))
+            {
+                return ServiceResult<GenreDto>.Failure(
+                    new ServiceError(ServiceErrorType.Validation, "Genre already exists")
+                );
+            }
+
+            Genre genre = new Genre() { GenreName = genreName };
+
+            _unitOfWork.Genres.Add(genre);
+            await _unitOfWork.CompleteAsync();
+
+            return ServiceResult<GenreDto>.Success(DtoMapper.GenreToDto(genre));
         }
 
         /// <inheritdoc />
-        public Task<bool> DeleteGenreAsync(int id)
+        public async Task<ServiceResult<bool>> DeleteGenreAsync(int id)
         {
-            throw new NotImplementedException();
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, true);
+
+            if (genre == null)
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(ServiceErrorType.NotFound, "Genre Not Found")
+                );
+            }
+            _unitOfWork.Genres.Remove(genre);
+            await _unitOfWork.CompleteAsync();
+
+            return ServiceResult<bool>.Success(true);
         }
 
         /// <inheritdoc />
@@ -56,9 +89,36 @@ namespace MovieServices.Genres
         }
 
         /// <inheritdoc />
-        public Task<bool> UpdateGenreAsync(int id, GenreCreateDto dto)
+        public async Task<ServiceResult<bool>> UpdateGenreAsync(int id, GenreCreateDto dto)
         {
-            throw new NotImplementedException();
+            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, true);
+
+            if (genre == null)
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(ServiceErrorType.NotFound, "Genre Not Found")
+                );
+            }
+
+            var genreName = dto.GenreName.Trim();
+            if (string.IsNullOrWhiteSpace(genreName))
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(ServiceErrorType.Validation, "Genre name must not be empty")
+                );
+            }
+
+            if (await _unitOfWork.Genres.AnyWithNameAsync(genreName, id))
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(ServiceErrorType.Validation, "Genre already exists")
+                );
+            }
+
+            genre.GenreName = genreName;
+            await _unitOfWork.CompleteAsync();
+
+            return ServiceResult<bool>.Success(true);
         }
     }
 }

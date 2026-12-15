@@ -66,17 +66,12 @@ namespace MovieData.Repositories
 
         public void Add(Genre genre)
         {
-            throw new NotImplementedException();
-        }
-
-        public void Update(Genre genre)
-        {
-            throw new NotImplementedException();
+            _context.Add(genre);
         }
 
         public void Remove(Genre genre)
         {
-            throw new NotImplementedException();
+            _context.Remove(genre);
         }
 
         public Task<bool> AnyWithNameAsync(string genreName, int? excludeGenreId = null)

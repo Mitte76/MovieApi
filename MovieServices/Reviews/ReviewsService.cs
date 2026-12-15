@@ -12,6 +12,7 @@ namespace MovieServices.Reviews
     /// <summary>
     /// Implements review operations using the unit of work.
     /// </summary>
+    /// <param name="unitOfWork">The unit of work used to access reviews.</param>
     public class ReviewsService(IUnitOfWork unitOfWork) : IReviewService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;

@@ -9,10 +9,15 @@ using MovieServices.Mapping;
 
 namespace MovieServices.Actors
 {
+    /// <summary>
+    /// Implements actor operations using the unit of work.
+    /// </summary>
+    /// <param name="unitOfWork">The unit of work used to access actors.</param>
     public class ActorService(IUnitOfWork unitOfWork) : IActorService
     {
         readonly IUnitOfWork _unitOfWork = unitOfWork;
 
+        /// <inheritdoc />
         public async Task<ActorDto> CreateActorAsync(ActorCreateDto dto)
         {
             var actor = new Actor { Name = dto.Name, BirthYear = dto.BirthYear };
@@ -22,6 +27,7 @@ namespace MovieServices.Actors
             return DtoMapper.ActorToDto(actor);
         }
 
+        /// <inheritdoc />
         public async Task<bool> DeleteActorAsync(int id)
         {
             Actor? actor = await _unitOfWork.Actors.GetActorAsync(id, true);
@@ -35,6 +41,7 @@ namespace MovieServices.Actors
             return true;
         }
 
+        /// <inheritdoc />
         public async Task<ActorDetailedDto?> GetActorAsync(int id, bool includeMovies)
         {
             Actor? actor = await _unitOfWork.Actors.GetActorAsync(id, false, includeMovies);
@@ -47,6 +54,7 @@ namespace MovieServices.Actors
             return DtoMapper.ActorToDetailedDto(actor, includeMovies);
         }
 
+        /// <inheritdoc />
         public async Task<IEnumerable<ActorDetailedDto>> GetActorsAsync(bool includeMovies)
         {
             IEnumerable<Actor> actors = await _unitOfWork.Actors.GetAllAsync(includeMovies);
@@ -56,6 +64,7 @@ namespace MovieServices.Actors
                 .ToList();
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<ActorDetailedDto>> GetActorsPagedAsync(
             bool includeMovies,
             PagingParameters paging
@@ -78,6 +87,7 @@ namespace MovieServices.Actors
             };
         }
 
+        /// <inheritdoc />
         public async Task<bool> UpdateActorAsync(int id, ActorUpdateDto dto)
         {
             Actor? actor = await _unitOfWork.Actors.GetActorAsync(id, true);

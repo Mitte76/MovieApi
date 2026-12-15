@@ -27,7 +27,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Separata create/update-DTO:er används för Actor och Review.
 - [x] Genrer finns som egen tabell och används av filmer.
 
-> Dessa punkter beskriver nuläget, inte att Clean Architecture eller alla nya krav redan är klara. Exempelvis är genre-relationen i nuläget många-till-många, medan fortsättningsuppgiften kräver en genre per film.
+> Dessa punkter beskriver nuläget, inte att Clean Architecture eller alla nya krav redan är klara. Genre-relationen är många-till-många. Beslutet är att en film får ha noll eller flera genrer, till skillnad från PDF:ens krav på en genre per film.
 
 ## 1. Projektstruktur och lagergränser
 
@@ -125,8 +125,8 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [ ] Implementera service för filmer med `IUnitOfWork`.
 - [x] Implementera service för skådespelare med `IUnitOfWork`.
 - [x] Implementera service för recensioner med `IUnitOfWork`.
-- [ ] Implementera service för genrer och eventuella övriga resurser.
-- [ ] Implementera `ServiceManager`.
+- [x] Implementera service för genrer och eventuella övriga resurser.
+- [x] Implementera `ServiceManager`.
 - [ ] Flytta affärsregler och validering till servicelagret.
 - [x] Flytta eller implementera mappning mellan entiteter och DTO:er.
 
@@ -137,7 +137,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [ ] Uppdatera recensionscontrollern att använda `IServiceManager`.
 - [ ] Uppdatera genrecontrollern att använda `IServiceManager`.
 - [ ] Kontrollera att inga controllers använder `DbContext`, repositories, `IUnitOfWork` eller AutoMapper.
-- [ ] Registrera `IServiceManager` och services i `MovieApi`.
+- [x] Registrera `IServiceManager` och services i `MovieApi`.
 - [ ] Registrera eventuell AutoMapper-konfiguration i `MovieApi`.
 - [ ] Verifiera befintliga routes och beteenden efter flytten, utom där uppgiften uttryckligen ändrar dem.
 
@@ -161,6 +161,10 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Lägg till tester för sidindelning och metadata, inklusive tomma resultat och sista sidan.
 
 ## 5. Genrekrav och filmdata
+
+Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre tas bort ska filmerna finnas kvar. Testa detta beteende. Angivna genre-ID:n ska fortfarande vara giltiga.
+
+Följande punkter om en ny en-till-många-relation och obligatorisk genre är ursprungliga krav från PDF:en, men ingår inte i den beslutade lösningen. De lämnas omarkerade för spårbarhet och räknas fortfarande som öppna i sammanfattningen.
 
 ### Modell och data
 
@@ -227,7 +231,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ## 8. Felhantering och HTTP-resultat
 
-- [ ] Välj en konsekvent felmodell, exempelvis service-resultat eller middleware.
+- [x] Välj en konsekvent felmodell, exempelvis service-resultat eller middleware.
 - [ ] Implementera mappning av fel till HTTP-svar.
 - [ ] Returnera `ProblemDetails` med begriplig information vid validerings- och affärsregelproblem.
 - [ ] Använd lämpliga statuskoder, inklusive `400`, `404` och `406` där det är relevant.
@@ -259,7 +263,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 - [x] Skapa testprojektet `MovieApiTests` med xUnit v3.
 - [x] Koppla testprojektet till solutionen och referera till `MovieApi`.
-- [ ] Implementera minst tre enhetstester för servicelagret.
+- [x] Implementera minst tre enhetstester för servicelagret.
 - [ ] Testa paging, genrekrav, affärsregler, PATCH och felhantering utöver minimikravet.
 - [x] Lägg till och kör ett integrationstest för lyckad PUT av film; verifiera 204 och att värdena sparas via GET.
 - [x] Lägg till och kör Actor-integrationstester för GET med/utan `includeMovies`, POST, PUT och DELETE.
@@ -308,8 +312,8 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ## Sammanfattning
 
-- Klara tasks: **92**
-- Ej klara tasks: **91**
+- Klara tasks: **97**
+- Ej klara tasks: **86**
 - Totalt: **183**
 
 Uppdatera siffrorna när checklistans status ändras.

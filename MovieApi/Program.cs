@@ -5,6 +5,8 @@ using Microsoft.OpenApi;
 using MovieCore.DomainContracts;
 using MovieData;
 using MovieData.Repositories;
+using MovieServiceContracts;
+using MovieServices;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace MovieApi
@@ -59,6 +61,7 @@ namespace MovieApi
                     }
                 );
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            builder.Services.AddScoped<IServiceManager, ServiceManager>();
 
             var app = builder.Build();
 
