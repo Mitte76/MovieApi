@@ -8,6 +8,21 @@ Ett REST API för filmer, skådespelare, roller och recensioner, byggt som en ö
 - Entity Framework Core och SQL Server
 - OpenAPI och Swagger UI i utvecklingsmiljön
 
+## Projektstruktur och lagergränser
+
+Lösningen är under refaktorering mot en lagerindelad arkitektur:
+
+| Projekt | Ansvar och beroenden |
+| --- | --- |
+| `MovieApi` | API-värd, uppstart och middleware. Refererar till `MovieData` och `MovieServices`. Controllers ligger tills vidare kvar här. |
+| `MovieCore` | Entiteter, DTO:er samt repository- och Unit of Work-kontrakt. |
+| `MovieData` | EF Core, databas, migrationer, seedning och repositories. Refererar till `MovieCore`. |
+| `MovieServiceContracts` | Servicegränssnitt och `IServiceManager`. Refererar till `MovieCore`. |
+| `MovieServices` | Serviceimplementationer och DTO-mappning. Refererar till `MovieCore` och `MovieServiceContracts`. |
+| `MoviePresentation` | Planerat projekt för controllers; har ännu inte skapats. |
+
+Servicekontrakten finns och serviceimplementationerna för skådespelare och recensioner är implementerade. `MovieApi`-controllers använder ännu `IUnitOfWork` direkt, och service-DI samt `IServiceManager` är inte inkopplade.
+
 ## Kom igång
 
 ### Förutsättningar

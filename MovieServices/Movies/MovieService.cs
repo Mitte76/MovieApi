@@ -54,9 +54,23 @@ namespace MovieServices.Movies
             return DtoMapper.MovieToDto(movie);
         }
 
-        public Task<bool> DeleteMovieAsync(int id)
+        public async Task<bool> DeleteMovieAsync(int id)
         {
-            throw new NotImplementedException();
+            Movie? movie = await _unitOfWork.Movies.GetSingleAsync(
+                id,
+                new MovieIncludeOptions(),
+                true
+            );
+
+            if (movie == null)
+            {
+                return false;
+            }
+
+            _unitOfWork.Movies.Remove(movie);
+
+            await _unitOfWork.CompleteAsync();
+            return true;
         }
 
         public async Task<MovieDetailedDto?> GetMovieAsync(int id, MovieIncludeOptions include)

@@ -60,13 +60,13 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Övriga projekt och beroenden
 
-- [ ] Lägg till `MovieServiceContracts` i solutionen.
-- [ ] Lägg till `MovieServices` i solutionen.
+- [x] Lägg till `MovieServiceContracts` i solutionen.
+- [x] Lägg till `MovieServices` i solutionen.
 - [ ] Lägg till `MoviePresentation` i solutionen.
-- [ ] Lägg till de projektreferenser som servicekontrakten behöver.
-- [ ] Lägg till referenser från `MovieServices` till `MovieCore` och `MovieServiceContracts`.
+- [x] Lägg till de projektreferenser som servicekontrakten behöver.
+- [x] Lägg till referenser från `MovieServices` till `MovieCore` och `MovieServiceContracts`.
 - [ ] Lägg till de projektreferenser som `MoviePresentation` behöver.
-- [ ] Lägg till de referenser `MovieApi` behöver för att koppla ihop implementationerna.
+- [x] Lägg till de referenser `MovieApi` behöver för att koppla ihop implementationerna.
 - [x] Kontrollera att `MovieCore` inte beror på presentation, services eller databasimplementationer.
 - [ ] Flytta controllers från `MovieApi` till `MoviePresentation`.
 - [x] Kontrollera att `MovieApi` ansvarar för uppstart, konfiguration och middleware.
@@ -123,12 +123,12 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Skapa servicegränssnitt för genrer och eventuella övriga resurser.
 - [x] Skapa `IServiceManager` med serviceegenskaper.
 - [ ] Implementera service för filmer med `IUnitOfWork`.
-- [ ] Implementera service för skådespelare med `IUnitOfWork`.
-- [ ] Implementera service för recensioner med `IUnitOfWork`.
+- [x] Implementera service för skådespelare med `IUnitOfWork`.
+- [x] Implementera service för recensioner med `IUnitOfWork`.
 - [ ] Implementera service för genrer och eventuella övriga resurser.
 - [ ] Implementera `ServiceManager`.
 - [ ] Flytta affärsregler och validering till servicelagret.
-- [ ] Flytta eller implementera mappning mellan entiteter och DTO:er.
+- [x] Flytta eller implementera mappning mellan entiteter och DTO:er.
 
 ### Controllers och DI
 
@@ -267,7 +267,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Dokumentation och kontroll
 
-- [ ] Uppdatera README med projektstruktur och beroenderiktning.
+- [x] Uppdatera README med projektstruktur och beroenderiktning.
 - [ ] Uppdatera README med konfiguration och migrationsflöde.
 - [ ] Uppdatera README med pagingformat och aktuella endpoints.
 - [x] Aktivera `GenerateDocumentationFile` i MovieCore, MovieData och MovieApi.
@@ -308,8 +308,8 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ## Sammanfattning
 
-- Klara tasks: **83**
-- Ej klara tasks: **100**
+- Klara tasks: **92**
+- Ej klara tasks: **91**
 - Totalt: **183**
 
 Uppdatera siffrorna när checklistans status ändras.
