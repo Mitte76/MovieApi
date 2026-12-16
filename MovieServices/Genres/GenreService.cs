@@ -51,7 +51,7 @@ namespace MovieServices.Genres
             if (genre == null)
             {
                 return ServiceResult<bool>.Failure(
-                    new ServiceError(ServiceErrorType.NotFound, "Genre Not Found")
+                    new ServiceError(ServiceErrorType.NotFound, "Genre not found.")
                 );
             }
             _unitOfWork.Genres.Remove(genre);
@@ -96,7 +96,7 @@ namespace MovieServices.Genres
             if (genre == null)
             {
                 return ServiceResult<bool>.Failure(
-                    new ServiceError(ServiceErrorType.NotFound, "Genre Not Found")
+                    new ServiceError(ServiceErrorType.NotFound, "Genre not found.")
                 );
             }
 

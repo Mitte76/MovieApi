@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
@@ -57,9 +58,30 @@ namespace MovieApi
             if (!exists)
             {
                 executed.ExceptionHandled = true;
-                executed.Result = new NotFoundResult();
+                executed.Result = new ObjectResult(
+                    new ProblemDetails
+                    {
+                        Status = StatusCodes.Status404NotFound,
+                        Title = "Resource not found",
+                        Detail = GetNotFoundDetail(resource, id),
+                    }
+                )
+                {
+                    StatusCode = StatusCodes.Status404NotFound,
+                };
             }
         }
+
+        private static string GetNotFoundDetail(ConcurrencyResource resource, int id) =>
+            resource switch
+            {
+                ConcurrencyResource.Actor => $"Actor {id} no longer exists.",
+                ConcurrencyResource.Movie => $"Movie {id} no longer exists.",
+                ConcurrencyResource.Genre => $"Genre {id} no longer exists.",
+                ConcurrencyResource.Review => $"Review {id} no longer exists.",
+                ConcurrencyResource.MovieActor => "The movie-actor association no longer exists.",
+                _ => throw new InvalidOperationException($"Unsupported concurrency resource: {resource}."),
+            };
 
         private static async Task<bool> MovieActorExistsAsync(
             IUnitOfWork unitOfWork,

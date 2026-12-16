@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
@@ -41,7 +42,13 @@ namespace MovieApi.Controllers.v2
         )
         {
             var actor = await _serviceManager.Actors.GetActorAsync(id, includeMovies);
-            return actor is null ? NotFound() : Ok(actor);
+            return actor is null
+                ? Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Actor not found."
+                )
+                : Ok(actor);
         }
 
         /// <summary>Updates an actor.</summary>
@@ -53,7 +60,13 @@ namespace MovieApi.Controllers.v2
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
         {
             var updated = await _serviceManager.Actors.UpdateActorAsync(id, dto);
-            return updated ? NoContent() : NotFound();
+            return updated
+                ? NoContent()
+                : Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Actor not found."
+                );
         }
 
         /// <summary>Creates an actor.</summary>
@@ -74,7 +87,13 @@ namespace MovieApi.Controllers.v2
         public async Task<IActionResult> DeleteActor(int id)
         {
             var deleted = await _serviceManager.Actors.DeleteActorAsync(id);
-            return deleted ? NoContent() : NotFound();
+            return deleted
+                ? NoContent()
+                : Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Actor not found."
+                );
         }
     }
 }

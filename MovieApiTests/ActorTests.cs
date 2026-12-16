@@ -1,5 +1,7 @@
-﻿using System.Net.Http.Json;
+﻿using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
@@ -197,6 +199,54 @@ namespace MovieApiTests
                 {
                     Assert.False(savedActor.TryGetProperty("movies", out _));
                 }
+            }
+            finally
+            {
+                await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+            }
+        }
+
+        private static async Task AssertProblemDetailsAsync(
+            HttpResponseMessage response,
+            CancellationToken token
+        )
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(token);
+            Assert.NotNull(problem);
+            Assert.Equal((int)HttpStatusCode.NotFound, problem.Status);
+            Assert.Equal("Resource not found", problem.Title);
+            Assert.Equal("Actor not found.", problem.Detail);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public async Task MissingActorRequests_ReturnProblemDetails(int version)
+        {
+            var connectionString = TestDatabase.CreateConnectionString();
+            var token = TestContext.Current.CancellationToken;
+            var actorPath = $"/api/v{version}/actors/{int.MaxValue}";
+
+            try
+            {
+                await TestDatabase.CreateTestDatabaseAsync(connectionString);
+                using var factory = TestApiFactory.CreateFactory(connectionString);
+                using var client = factory.CreateClient();
+
+                using var getResponse = await client.GetAsync(actorPath, token);
+                await AssertProblemDetailsAsync(getResponse, token);
+
+                using var updateResponse = await client.PutAsJsonAsync(
+                    actorPath,
+                    new ActorUpdateDto { Name = "Missing actor", BirthYear = "2000" },
+                    token
+                );
+                await AssertProblemDetailsAsync(updateResponse, token);
+
+                using var deleteResponse = await client.DeleteAsync(actorPath, token);
+                await AssertProblemDetailsAsync(deleteResponse, token);
             }
             finally
             {

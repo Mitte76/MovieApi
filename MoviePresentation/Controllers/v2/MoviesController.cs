@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
@@ -44,7 +45,13 @@ namespace MovieApi.Controllers.v2
         )
         {
             var movie = await _serviceManager.Movies.GetMovieAsync(id, include);
-            return movie is null ? NotFound() : Ok(movie);
+            return movie is null
+                ? Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Movie not found."
+                )
+                : Ok(movie);
         }
 
         /// <summary>Gets a movie with its related data.</summary>
@@ -54,7 +61,13 @@ namespace MovieApi.Controllers.v2
         public async Task<ActionResult<MovieDetailedDto>> GetMovieDetails(int id)
         {
             var movie = await _serviceManager.Movies.GetMovieDetailsAsync(id);
-            return movie is null ? NotFound() : Ok(movie);
+            return movie is null
+                ? Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Movie not found."
+                )
+                : Ok(movie);
         }
 
         /// <summary>Updates a movie and its supplied related data.</summary>
@@ -74,7 +87,11 @@ namespace MovieApi.Controllers.v2
 
             if (!result.IsSuccess && result.Errors.All(error => error.Type == ServiceErrorType.NotFound))
             {
-                return NotFound();
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: string.Join(" ", result.Errors.Select(error => error.Message))
+                );
             }
 
             if (!result.IsSuccess && result.Errors.All(error => error.Type == ServiceErrorType.Validation))
@@ -133,9 +150,13 @@ namespace MovieApi.Controllers.v2
                 return NoContent();
             }
 
-            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.NotFound)
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } error)
             {
-                return NotFound();
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: error.Message
+                );
             }
 
             throw new InvalidOperationException("Unexpected result when updating movie actor role.");
@@ -158,14 +179,22 @@ namespace MovieApi.Controllers.v2
                 return CreatedAtAction(nameof(GetMovie), new { id = movieId }, movieActor);
             }
 
-            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.NotFound)
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } notFoundError)
             {
-                return NotFound(result.Error.Message);
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: notFoundError.Message
+                );
             }
 
-            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.Conflict)
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.Conflict } conflictError)
             {
-                return Conflict(result.Error.Message);
+                return Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Conflict",
+                    detail: conflictError.Message
+                );
             }
 
             throw new InvalidOperationException("Unexpected result when linking actor to movie.");
@@ -205,7 +234,13 @@ namespace MovieApi.Controllers.v2
         public async Task<IActionResult> DeleteMovie(int id)
         {
             var deleted = await _serviceManager.Movies.DeleteMovieAsync(id);
-            return deleted ? NoContent() : NotFound();
+            return deleted
+                ? NoContent()
+                : Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Movie not found."
+                );
         }
     }
 }

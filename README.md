@@ -140,7 +140,9 @@ Content-Type: application/json
 }
 ```
 
-Vid ett samtidighetsfel under uppdatering eller borttagning returneras `404 Not Found` om den efterfrågade resursen inte längre finns. Om resursen fortfarande finns returneras `409 Conflict` med `ProblemDetails`. Detta gäller filmer, skådespelare, genrer, recensioner och uppdatering av film–skådespelarkopplingar i båda API-versionerna. Andra ohanterade EF Core-samtidighetsfel ger också `409`. API:t använder ännu ingen versionskolumn som upptäcker alla samtidiga överskrivningar.
+Vid ett samtidighetsfel under uppdatering eller borttagning returneras `404 Not Found` med `ProblemDetails` om den efterfrågade resursen inte längre finns. Om resursen fortfarande finns returneras `409 Conflict` med `ProblemDetails`. Detta gäller filmer, skådespelare, genrer, recensioner och uppdatering av film–skådespelarkopplingar i båda API-versionerna. Andra ohanterade EF Core-samtidighetsfel ger också `409`. API:t använder ännu ingen versionskolumn som upptäcker alla samtidiga överskrivningar.
+
+Fel returneras som `application/problem+json`: valideringsfel ger `400` med `ValidationProblemDetails`, saknade resurser ger `404` och affärsregel- eller samtidighetskonflikter ger `409`. API:t erbjuder JSON; en begäran med en inkompatibel `Accept`-typ får `406 Not Acceptable`.
 
 ### Recensioner
 

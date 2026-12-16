@@ -60,15 +60,33 @@ public class GenreHttpTests
             Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
             using var missingGet = await client.GetAsync(createResponse.Headers.Location, cancellationToken);
-            Assert.Equal(HttpStatusCode.NotFound, missingGet.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingGet,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                "Genre not found.",
+                cancellationToken
+            );
             using var missingUpdate = await client.PutAsJsonAsync(
                 createResponse.Headers.Location,
                 new GenreCreateDto { GenreName = "HTTP Updated Genre" },
                 cancellationToken
             );
-            Assert.Equal(HttpStatusCode.NotFound, missingUpdate.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingUpdate,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                "Genre not found.",
+                cancellationToken
+            );
             using var missingDelete = await client.DeleteAsync(createResponse.Headers.Location, cancellationToken);
-            Assert.Equal(HttpStatusCode.NotFound, missingDelete.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingDelete,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                "Genre not found.",
+                cancellationToken
+            );
         }
         finally
         {
@@ -138,6 +156,23 @@ public class GenreHttpTests
         {
             await TestDatabase.DeleteTestDatabaseAsync(connectionString);
         }
+    }
+
+    private static async Task AssertProblemDetailsAsync(
+        HttpResponseMessage response,
+        HttpStatusCode expectedStatus,
+        string expectedTitle,
+        string expectedDetail,
+        CancellationToken cancellationToken
+    )
+    {
+        Assert.Equal(expectedStatus, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken);
+        Assert.NotNull(problem);
+        Assert.Equal((int)expectedStatus, problem.Status);
+        Assert.Equal(expectedTitle, problem.Title);
+        Assert.Equal(expectedDetail, problem.Detail);
     }
 
     private static async Task AssertDuplicateValidationProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)

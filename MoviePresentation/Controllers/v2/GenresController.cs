@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
@@ -44,7 +45,11 @@ namespace MovieApi.Controllers.v2
 
             if (genre is null)
             {
-                return NotFound();
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Genre not found."
+                );
             }
 
             return Ok(genre);
@@ -95,9 +100,13 @@ namespace MovieApi.Controllers.v2
                 return NoContent();
             }
 
-            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.NotFound)
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } notFoundError)
             {
-                return NotFound();
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: notFoundError.Message
+                );
             }
 
             if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.Validation } error)
@@ -125,9 +134,13 @@ namespace MovieApi.Controllers.v2
                 return NoContent();
             }
 
-            if (result.Error?.Type == ServiceErrorType.NotFound)
+            if (result.Error is { Type: ServiceErrorType.NotFound } error)
             {
-                return NotFound();
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: error.Message
+                );
             }
 
             throw new InvalidOperationException("Unexpected error when deleting genre.");

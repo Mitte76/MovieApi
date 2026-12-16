@@ -101,9 +101,17 @@ public class ConcurrencyHttpTests
                     _ => throw new InvalidOperationException("Unknown resource."),
                 };
                 Assert.Equal(exists ? HttpStatusCode.Conflict : HttpStatusCode.NotFound, update.StatusCode);
+                if (!exists)
+                {
+                    await AssertNotFoundProblemDetailsAsync(update, resource, token);
+                }
 
                 using var delete = await client.DeleteAsync(path, token);
                 Assert.Equal(exists ? HttpStatusCode.Conflict : HttpStatusCode.NotFound, delete.StatusCode);
+                if (!exists)
+                {
+                    await AssertNotFoundProblemDetailsAsync(delete, resource, token);
+                }
             }
             Assert.Equal(4, uow.SaveCount);
         }
@@ -111,6 +119,20 @@ public class ConcurrencyHttpTests
         {
             await TestDatabase.DeleteTestDatabaseAsync(connectionString);
         }
+    }
+
+    private static async Task AssertNotFoundProblemDetailsAsync(
+        HttpResponseMessage response,
+        string resource,
+        CancellationToken token
+    )
+    {
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(token);
+        Assert.NotNull(problem);
+        Assert.Equal((int)HttpStatusCode.NotFound, problem.Status);
+        Assert.Equal("Resource not found", problem.Title);
+        Assert.Contains(resource[..^1], problem.Detail, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

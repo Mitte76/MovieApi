@@ -85,6 +85,13 @@ public class MovieHttpTests
                 StringComparison.OrdinalIgnoreCase
             );
             var moviePath = $"{path}/{created.Id}";
+            using var unsupportedMediaTypeRequest = new HttpRequestMessage(HttpMethod.Get, moviePath);
+            unsupportedMediaTypeRequest.Headers.Accept.ParseAdd("application/xml");
+            using var unsupportedMediaTypeResponse = await client.SendAsync(
+                unsupportedMediaTypeRequest,
+                token
+            );
+            Assert.Equal(HttpStatusCode.NotAcceptable, unsupportedMediaTypeResponse.StatusCode);
 
             using var invalidUpdate = await client.PutAsJsonAsync(
                 moviePath,
@@ -130,10 +137,12 @@ public class MovieHttpTests
                 new MovieActorCreateDto { ActorId = secondActor.Id, Role = "Lead" },
                 token
             );
-            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
-            Assert.Equal(
+            await AssertProblemDetailsAsync(
+                duplicate,
+                HttpStatusCode.Conflict,
+                "Conflict",
                 "This actor is already linked to the movie.",
-                await duplicate.Content.ReadAsStringAsync(token)
+                token
             );
 
             using var addWithoutRole = await client.PostAsync(
@@ -152,13 +161,25 @@ public class MovieHttpTests
                 null,
                 token
             );
-            Assert.Equal(HttpStatusCode.NotFound, missingActor.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingActor,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                $"Actor {int.MaxValue} was not found.",
+                token
+            );
             using var missingMovie = await client.PostAsync(
                 $"{path}/{int.MaxValue}/actors/{secondActor.Id}",
                 null,
                 token
             );
-            Assert.Equal(HttpStatusCode.NotFound, missingMovie.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingMovie,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                $"Movie {int.MaxValue} was not found.",
+                token
+            );
 
             using var roleUpdate = await client.PutAsJsonAsync(
                 $"{moviePath}/actors/{secondActor.Id}",
@@ -171,7 +192,13 @@ public class MovieHttpTests
                 new MovieActorUpdateDto { Role = "Lead" },
                 token
             );
-            Assert.Equal(HttpStatusCode.NotFound, missingRole.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingRole,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                "Movie-actor association not found.",
+                token
+            );
 
             using var update = await client.PutAsJsonAsync(
                 moviePath,
@@ -232,7 +259,13 @@ public class MovieHttpTests
             using var delete = await client.DeleteAsync(moviePath, token);
             Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
             using var missingGet = await client.GetAsync(moviePath, token);
-            Assert.Equal(HttpStatusCode.NotFound, missingGet.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingGet,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                "Movie not found.",
+                token
+            );
             using var missingUpdate = await client.PutAsJsonAsync(
                 moviePath,
                 new UpdateMovieDto
@@ -243,9 +276,21 @@ public class MovieHttpTests
                 },
                 token
             );
-            Assert.Equal(HttpStatusCode.NotFound, missingUpdate.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingUpdate,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                "Movie not found.",
+                token
+            );
             using var missingDelete = await client.DeleteAsync(moviePath, token);
-            Assert.Equal(HttpStatusCode.NotFound, missingDelete.StatusCode);
+            await AssertProblemDetailsAsync(
+                missingDelete,
+                HttpStatusCode.NotFound,
+                "Resource not found",
+                "Movie not found.",
+                token
+            );
         }
         finally
         {
@@ -409,6 +454,23 @@ public class MovieHttpTests
         {
             await TestDatabase.DeleteTestDatabaseAsync(connectionString);
         }
+    }
+
+    private static async Task AssertProblemDetailsAsync(
+        HttpResponseMessage response,
+        HttpStatusCode expectedStatus,
+        string expectedTitle,
+        string expectedDetail,
+        CancellationToken token
+    )
+    {
+        Assert.Equal(expectedStatus, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(token);
+        Assert.NotNull(problem);
+        Assert.Equal((int)expectedStatus, problem.Status);
+        Assert.Equal(expectedTitle, problem.Title);
+        Assert.Equal(expectedDetail, problem.Detail);
     }
 
     private static async Task AssertRelatedIdErrorsAsync(

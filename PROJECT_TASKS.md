@@ -232,10 +232,10 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 ## 8. Felhantering och HTTP-resultat
 
 - [x] Välj en konsekvent felmodell, exempelvis service-resultat eller middleware.
-- [ ] Implementera mappning av fel till HTTP-svar.
-- [ ] Returnera `ProblemDetails` med begriplig information vid validerings- och affärsregelproblem.
-- [ ] Använd lämpliga statuskoder, inklusive `400`, `404` och `406` där det är relevant.
-- [ ] Testa felmappning och `ProblemDetails`-format.
+- [x] Implementera mappning av fel till HTTP-svar.
+- [x] Returnera `ProblemDetails` med begriplig information vid validerings- och affärsregelproblem.
+- [x] Använd lämpliga statuskoder, inklusive `400`, `404` och `406` där det är relevant.
+- [x] Testa felmappning och `ProblemDetails`-format.
 - [x] Hantera och testa samtidighetsfel för PUT och DELETE i v1 och v2 samt uppdatering av film–skådespelarkopplingar.
 - [ ] Utred versionskolumn eller motsvarande skydd mot samtidiga överskrivningar.
 
@@ -315,8 +315,8 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 
 ## Sammanfattning
 
-- Klara tasks: **114**
-- Ej klara tasks: **72**
+- Klara tasks: **118**
+- Ej klara tasks: **68**
 - Totalt: **186**
 
 Uppdatera siffrorna när checklistans status ändras.

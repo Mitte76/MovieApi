@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
@@ -32,7 +33,13 @@ namespace MovieApi.Controllers.v1
         public async Task<ActionResult<ReviewDto>> GetReview(int id)
         {
             var review = await _serviceManager.Reviews.GetReviewAsync(id);
-            return review is null ? NotFound() : Ok(review);
+            return review is null
+                ? Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Review not found."
+                )
+                : Ok(review);
         }
 
         /// <summary>Updates a review.</summary>
@@ -52,7 +59,7 @@ namespace MovieApi.Controllers.v1
 
             if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } error)
             {
-                return NotFound(error.Message);
+                return Problem(statusCode: 404, title: "Resource not found", detail: error.Message);
             }
 
             throw new InvalidOperationException("Unexpected result when updating review.");
@@ -73,7 +80,7 @@ namespace MovieApi.Controllers.v1
 
             if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } error)
             {
-                return NotFound(error.Message);
+                return Problem(statusCode: 404, title: "Resource not found", detail: error.Message);
             }
 
             throw new InvalidOperationException("Unexpected result when creating review.");
@@ -87,7 +94,13 @@ namespace MovieApi.Controllers.v1
         public async Task<IActionResult> DeleteReview(int id)
         {
             var deleted = await _serviceManager.Reviews.DeleteReviewAsync(id);
-            return deleted ? NoContent() : NotFound();
+            return deleted
+                ? NoContent()
+                : Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: "Review not found."
+                );
         }
     }
 }

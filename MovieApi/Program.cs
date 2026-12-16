@@ -22,7 +22,7 @@ namespace MovieApi
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
             );
 
-            builder.Services.AddControllers()
+            builder.Services.AddControllers(options => options.ReturnHttpNotAcceptable = true)
                 .AddApplicationPart(typeof(MovieApi.Controllers.v1.MoviesController).Assembly);
 
             builder
