@@ -1,23 +1,21 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using MovieServices.Mapping;
-using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
-using MovieCore.Models;
+using MovieServiceContracts;
 
 namespace MovieApi.Controllers.v2
 {
     /// <summary>Provides version 2 endpoints for managing actors.</summary>
-    /// <param name="unitOfWork">The unit of work used to access actors.</param>
+    /// <param name="serviceManager">The service manager used to access actor services.</param>
     [ApiController]
     [ApiVersion("2.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class ActorsController(IUnitOfWork unitOfWork) : ControllerBase
+    public class ActorsController(IServiceManager serviceManager) : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IServiceManager _serviceManager = serviceManager;
 
         /// <summary>Gets a page of actors.</summary>
         /// <param name="paging">The requested page and page size.</param>
@@ -29,18 +27,7 @@ namespace MovieApi.Controllers.v2
             [FromQuery] bool includeMovies = false
         )
         {
-            var actors = await _unitOfWork.Actors.GetAllPagedAsync(includeMovies, paging);
-
-            return new PagedResult<ActorDetailedDto>
-            {
-                TotalItems = actors.TotalItems,
-                CurrentPage = actors.CurrentPage,
-                PageSize = actors.PageSize,
-                TotalPages = actors.TotalPages,
-                Items = actors
-                    .Items.Select(actor => DtoMapper.ActorToDetailedDto(actor, includeMovies))
-                    .ToList(),
-            };
+            return await _serviceManager.Actors.GetActorsPagedAsync(includeMovies, paging);
         }
 
         /// <summary>Gets an actor by ID.</summary>
@@ -53,13 +40,8 @@ namespace MovieApi.Controllers.v2
             [FromQuery] bool includeMovies = false
         )
         {
-            var actor = await _unitOfWork.Actors.GetActorAsync(id, false, includeMovies);
-
-            if (actor == null)
-            {
-                return NotFound();
-            }
-            return DtoMapper.ActorToDetailedDto(actor, includeMovies);
+            var actor = await _serviceManager.Actors.GetActorAsync(id, includeMovies);
+            return actor is null ? NotFound() : Ok(actor);
         }
 
         /// <summary>Updates an actor.</summary>
@@ -70,18 +52,8 @@ namespace MovieApi.Controllers.v2
         [ConcurrencyResource(ConcurrencyResource.Actor)]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
         {
-            var actor = await _unitOfWork.Actors.GetActorAsync(id, true);
-
-            if (actor is null)
-            {
-                return NotFound();
-            }
-
-            actor.Name = dto.Name;
-            actor.BirthYear = dto.BirthYear;
-
-            await _unitOfWork.CompleteAsync();
-            return NoContent();
+            var updated = await _serviceManager.Actors.UpdateActorAsync(id, dto);
+            return updated ? NoContent() : NotFound();
         }
 
         /// <summary>Creates an actor.</summary>
@@ -90,13 +62,8 @@ namespace MovieApi.Controllers.v2
         [HttpPost]
         public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto dto)
         {
-            var actor = new Actor { Name = dto.Name, BirthYear = dto.BirthYear };
-
-            _unitOfWork.Actors.Add(actor);
-            await _unitOfWork.CompleteAsync();
-
-            var actorDto = DtoMapper.ActorToDto(actor);
-            return CreatedAtAction(nameof(GetActor), new { id = actor.Id }, actorDto);
+            var actorDto = await _serviceManager.Actors.CreateActorAsync(dto);
+            return CreatedAtAction(nameof(GetActor), new { id = actorDto.Id }, actorDto);
         }
 
         /// <summary>Deletes an actor by ID.</summary>
@@ -106,15 +73,8 @@ namespace MovieApi.Controllers.v2
         [ConcurrencyResource(ConcurrencyResource.Actor)]
         public async Task<IActionResult> DeleteActor(int id)
         {
-            var actor = await _unitOfWork.Actors.GetActorAsync(id, true);
-            if (actor == null)
-            {
-                return NotFound();
-            }
-            _unitOfWork.Actors.Remove(actor);
-            await _unitOfWork.CompleteAsync();
-
-            return NoContent();
+            var deleted = await _serviceManager.Actors.DeleteActorAsync(id);
+            return deleted ? NoContent() : NotFound();
         }
     }
 }

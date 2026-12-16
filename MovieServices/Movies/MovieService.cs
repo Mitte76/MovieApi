@@ -5,6 +5,7 @@ using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
 using MovieCore.Models;
 using MovieServiceContracts.Movies;
+using MovieServiceContracts.Results;
 using MovieServices.Mapping;
 
 namespace MovieServices.Movies
@@ -13,13 +14,41 @@ namespace MovieServices.Movies
     {
         readonly IUnitOfWork _unitOfWork = unitOfWork;
 
-        public async Task<MovieDto> CreateMovieAsync(MovieCreateDto dtoMovie)
+        public async Task<ServiceResult<MovieDto>> CreateMovieAsync(MovieCreateDto dtoMovie)
         {
             var genreIds = dtoMovie.GenreIds.Distinct().ToArray();
             var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
 
             var actorIds = dtoMovie.ActorIds.Distinct().ToArray();
             var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
+
+            var errors = new List<ServiceError>();
+            if (genres.Count != genreIds.Length)
+            {
+                errors.Add(
+                    new ServiceError(
+                        ServiceErrorType.Validation,
+                        "One or more genre IDs do not exist.",
+                        nameof(dtoMovie.GenreIds)
+                    )
+                );
+            }
+
+            if (actors.Count != actorIds.Length)
+            {
+                errors.Add(
+                    new ServiceError(
+                        ServiceErrorType.Validation,
+                        "One or more actor IDs do not exist.",
+                        nameof(dtoMovie.ActorIds)
+                    )
+                );
+            }
+
+            if (errors.Count > 0)
+            {
+                return ServiceResult<MovieDto>.Failure(errors.ToArray());
+            }
 
             var movie = new Movie
             {
@@ -51,7 +80,7 @@ namespace MovieServices.Movies
             _unitOfWork.Movies.Add(movie);
             await _unitOfWork.CompleteAsync();
 
-            return DtoMapper.MovieToDto(movie);
+            return ServiceResult<MovieDto>.Success(DtoMapper.MovieToDto(movie));
         }
 
         public async Task<bool> DeleteMovieAsync(int id)
@@ -178,9 +207,170 @@ namespace MovieServices.Movies
             };
         }
 
-        public Task<bool> UpdateMovieAsync(int id, UpdateMovieDto dto)
+        public async Task<ServiceResult<bool>> UpdateMovieAsync(int id, UpdateMovieDto dto)
         {
-            throw new NotImplementedException();
+            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(id);
+            if (movie is null)
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(ServiceErrorType.NotFound, "Movie not found.")
+                );
+            }
+
+            var genreIds = dto.GenreIds.Distinct().ToArray();
+            var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
+            var actorIds = dto.ActorIds.Distinct().ToArray();
+            var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
+
+            var errors = new List<ServiceError>();
+            if (genres.Count != genreIds.Length)
+            {
+                errors.Add(
+                    new ServiceError(
+                        ServiceErrorType.Validation,
+                        "One or more genre IDs do not exist.",
+                        nameof(dto.GenreIds)
+                    )
+                );
+            }
+
+            if (actors.Count != actorIds.Length)
+            {
+                errors.Add(
+                    new ServiceError(
+                        ServiceErrorType.Validation,
+                        "One or more actor IDs do not exist.",
+                        nameof(dto.ActorIds)
+                    )
+                );
+            }
+
+            if (errors.Count > 0)
+            {
+                return ServiceResult<bool>.Failure(errors.ToArray());
+            }
+
+            movie.Title = dto.Title;
+            movie.Year = dto.Year;
+            movie.Duration = dto.Duration;
+            movie.Genres = genres;
+
+            var movieActorsToRemove = movie
+                .MovieActors.Where(movieActor => !actorIds.Contains(movieActor.ActorId))
+                .ToList();
+            _unitOfWork.Movies.RemoveMovieActors(movieActorsToRemove);
+
+            foreach (var actor in actors)
+            {
+                if (!movie.MovieActors.Any(movieActor => movieActor.ActorId == actor.Id))
+                {
+                    movie.MovieActors.Add(new MovieActor { ActorId = actor.Id });
+                }
+            }
+
+            if (dto.Details is null)
+            {
+                if (movie.Details is not null)
+                {
+                    _unitOfWork.Movies.RemoveDetails(movie.Details);
+                    movie.Details = null;
+                }
+            }
+            else if (movie.Details is null)
+            {
+                movie.Details = new MovieDetails
+                {
+                    Budget = dto.Details.Budget,
+                    Synopsis = dto.Details.Synopsis,
+                    Language = dto.Details.Language,
+                };
+            }
+            else
+            {
+                movie.Details.Budget = dto.Details.Budget;
+                movie.Details.Synopsis = dto.Details.Synopsis;
+                movie.Details.Language = dto.Details.Language;
+            }
+
+            await _unitOfWork.CompleteAsync();
+            return ServiceResult<bool>.Success(true);
+        }
+
+        public async Task<ServiceResult<MovieActorDto>> AddActorToMovieAsync(
+            int movieId,
+            int actorId,
+            string? role
+        )
+        {
+            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(movieId);
+            if (movie is null)
+            {
+                return ServiceResult<MovieActorDto>.Failure(
+                    new ServiceError(ServiceErrorType.NotFound, $"Movie {movieId} was not found.")
+                );
+            }
+
+            var actor = await _unitOfWork.Actors.GetActorAsync(actorId, true);
+            if (actor is null)
+            {
+                return ServiceResult<MovieActorDto>.Failure(
+                    new ServiceError(ServiceErrorType.NotFound, $"Actor {actorId} was not found.")
+                );
+            }
+
+            if (movie.MovieActors.Any(movieActor => movieActor.ActorId == actorId))
+            {
+                return ServiceResult<MovieActorDto>.Failure(
+                    new ServiceError(
+                        ServiceErrorType.Conflict,
+                        "This actor is already linked to the movie."
+                    )
+                );
+            }
+
+            var movieActor = new MovieActor
+            {
+                MovieId = movieId,
+                ActorId = actor.Id,
+                Role = role,
+                Actor = actor,
+            };
+
+            movie.MovieActors.Add(movieActor);
+            await _unitOfWork.CompleteAsync();
+            return ServiceResult<MovieActorDto>.Success(DtoMapper.MovieActorToDto(movieActor));
+        }
+
+        public async Task<ServiceResult<bool>> UpdateMovieActorRoleAsync(
+            int movieId,
+            int actorId,
+            string role
+        )
+        {
+            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(movieId);
+            if (movie is null)
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(ServiceErrorType.NotFound, "Movie not found.")
+                );
+            }
+
+            var movieActor = movie.MovieActors.FirstOrDefault(movieActor =>
+                movieActor.ActorId == actorId
+            );
+            if (movieActor is null)
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(
+                        ServiceErrorType.NotFound,
+                        "Movie-actor association not found."
+                    )
+                );
+            }
+
+            movieActor.Role = role;
+            await _unitOfWork.CompleteAsync();
+            return ServiceResult<bool>.Success(true);
         }
     }
 }

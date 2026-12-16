@@ -6,24 +6,35 @@ using MovieCore.DTOs.Update;
 using MovieCore.Models;
 using MovieServiceContracts.Reviews;
 using MovieServices.Mapping;
+using MovieServiceContracts.Results;
 
 namespace MovieServices.Reviews
 {
     /// <summary>
     /// Implements review operations using the unit of work.
     /// </summary>
-    /// <param name="unitOfWork">The unit of work used to access reviews.</param>
+    /// <param name="unitOfWork">The unit of work used to access reviews and movies.</param>
     public class ReviewsService(IUnitOfWork unitOfWork) : IReviewService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
         /// <summary>
-        /// Creates a review from the supplied data.
+        /// Creates a review for an existing movie.
         /// </summary>
         /// <param name="dto">The review data to create.</param>
-        /// <returns>The created review.</returns>
-        public async Task<ReviewDto> CreateReviewAsync(ReviewCreateDto dto)
+        /// <returns>The created review, or a not-found error if its movie does not exist.</returns>
+        public async Task<ServiceResult<ReviewDto>> CreateReviewAsync(ReviewCreateDto dto)
         {
+            if (!await _unitOfWork.Movies.AnyAsync(dto.MovieId))
+            {
+                return ServiceResult<ReviewDto>.Failure(
+                    new ServiceError(
+                        ServiceErrorType.NotFound,
+                        $"Ingen film hittades med id {dto.MovieId}."
+                    )
+                );
+            }
+
             Review review = new Review()
             {
                 Rating = dto.Rating,
@@ -34,7 +45,7 @@ namespace MovieServices.Reviews
 
             _unitOfWork.Reviews.Add(review);
             await _unitOfWork.CompleteAsync();
-            return DtoMapper.ReviewToDto(review);
+            return ServiceResult<ReviewDto>.Success(DtoMapper.ReviewToDto(review));
         }
 
         /// <summary>
@@ -108,14 +119,26 @@ namespace MovieServices.Reviews
         /// </summary>
         /// <param name="id">The review ID.</param>
         /// <param name="dto">The updated review data.</param>
-        /// <returns>True if the review was updated; otherwise, false if it was not found.</returns>
-        public async Task<bool> UpdateReviewAsync(int id, ReviewUpdateDto dto)
+        /// <returns>Whether the update succeeded, or a not-found error if the review or its movie does not exist.</returns>
+        public async Task<ServiceResult<bool>> UpdateReviewAsync(int id, ReviewUpdateDto dto)
         {
             Review? review = await _unitOfWork.Reviews.GetAsync(id, true);
 
             if (review == null)
             {
-                return false;
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(ServiceErrorType.NotFound, "Review not found.")
+                );
+            }
+
+            if (!await _unitOfWork.Movies.AnyAsync(dto.MovieId))
+            {
+                return ServiceResult<bool>.Failure(
+                    new ServiceError(
+                        ServiceErrorType.NotFound,
+                        $"Ingen film hittades med id {dto.MovieId}."
+                    )
+                );
             }
 
             review.MovieId = dto.MovieId;
@@ -123,7 +146,7 @@ namespace MovieServices.Reviews
             review.ReviewerName = dto.ReviewerName;
             review.Comment = dto.Comment;
             await _unitOfWork.CompleteAsync();
-            return true;
+            return ServiceResult<bool>.Success(true);
         }
     }
 }

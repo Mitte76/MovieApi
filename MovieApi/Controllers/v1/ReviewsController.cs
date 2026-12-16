@@ -1,31 +1,28 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using MovieServices.Mapping;
-using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
-using MovieCore.Models;
+using MovieServiceContracts;
+using MovieServiceContracts.Results;
 
 namespace MovieApi.Controllers.v1
 {
     /// <summary>Provides version 1 endpoints for managing reviews.</summary>
-    /// <param name="unitOfWork">The unit of work used to access reviews and movies.</param>
+    /// <param name="serviceManager">The service manager used to access review services.</param>
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class ReviewsController(IUnitOfWork unitOfWork) : ControllerBase
+    public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IServiceManager _serviceManager = serviceManager;
 
         /// <summary>Gets all reviews.</summary>
         /// <returns>The list of reviews.</returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ReviewDto>>> GetReview()
         {
-            var reviews = await _unitOfWork.Reviews.GetAllAsync();
-
-            return reviews.Select(DtoMapper.ReviewToDto).ToList();
+            return Ok(await _serviceManager.Reviews.GetReviewsAsync());
         }
 
         /// <summary>Gets a review by ID.</summary>
@@ -34,15 +31,8 @@ namespace MovieApi.Controllers.v1
         [HttpGet("{id}")]
         public async Task<ActionResult<ReviewDto>> GetReview(int id)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id, false);
-
-            if (review == null)
-            {
-                return NotFound();
-            }
-
-            ReviewDto reviewDto = DtoMapper.ReviewToDto(review);
-            return reviewDto;
+            var review = await _serviceManager.Reviews.GetReviewAsync(id);
+            return review is null ? NotFound() : Ok(review);
         }
 
         /// <summary>Updates a review.</summary>
@@ -53,24 +43,19 @@ namespace MovieApi.Controllers.v1
         [ConcurrencyResource(ConcurrencyResource.Review)]
         public async Task<IActionResult> PutReview(int id, ReviewUpdateDto dto)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id, true);
-            if (review is null)
+            var result = await _serviceManager.Reviews.UpdateReviewAsync(id, dto);
+
+            if (result.IsSuccess && result.Value is true)
             {
-                return NotFound();
+                return NoContent();
             }
 
-            if (!await _unitOfWork.Movies.AnyAsync(dto.MovieId))
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } error)
             {
-                return NotFound($"Ingen film hittades med id {dto.MovieId}.");
+                return NotFound(error.Message);
             }
 
-            review.MovieId = dto.MovieId;
-            review.Rating = dto.Rating;
-            review.ReviewerName = dto.ReviewerName;
-            review.Comment = dto.Comment;
-
-            await _unitOfWork.CompleteAsync();
-            return NoContent();
+            throw new InvalidOperationException("Unexpected result when updating review.");
         }
 
         /// <summary>Creates a review for an existing movie.</summary>
@@ -79,27 +64,19 @@ namespace MovieApi.Controllers.v1
         [HttpPost]
         public async Task<ActionResult<ReviewDto>> PostReview(ReviewCreateDto reviewDto)
         {
-            if (!await _unitOfWork.Movies.AnyAsync(reviewDto.MovieId))
+            var result = await _serviceManager.Reviews.CreateReviewAsync(reviewDto);
+
+            if (result.IsSuccess && result.Value is ReviewDto review)
             {
-                return NotFound($"Ingen film hittades med id {reviewDto.MovieId}.");
+                return CreatedAtAction(nameof(GetReview), new { id = review.Id }, review);
             }
 
-            var review = new Review
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } error)
             {
-                MovieId = reviewDto.MovieId,
-                Rating = reviewDto.Rating,
-                ReviewerName = reviewDto.ReviewerName,
-                Comment = reviewDto.Comment,
-            };
+                return NotFound(error.Message);
+            }
 
-            _unitOfWork.Reviews.Add(review);
-            await _unitOfWork.CompleteAsync();
-
-            return CreatedAtAction(
-                "GetReview",
-                new { id = review.Id },
-                DtoMapper.ReviewToDto(review)
-            );
+            throw new InvalidOperationException("Unexpected result when creating review.");
         }
 
         /// <summary>Deletes a review by ID.</summary>
@@ -109,16 +86,8 @@ namespace MovieApi.Controllers.v1
         [ConcurrencyResource(ConcurrencyResource.Review)]
         public async Task<IActionResult> DeleteReview(int id)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id, true);
-            if (review == null)
-            {
-                return NotFound();
-            }
-
-            _unitOfWork.Reviews.Remove(review);
-            await _unitOfWork.CompleteAsync();
-
-            return NoContent();
+            var deleted = await _serviceManager.Reviews.DeleteReviewAsync(id);
+            return deleted ? NoContent() : NotFound();
         }
     }
 }

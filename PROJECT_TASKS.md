@@ -132,10 +132,10 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ### Controllers och DI
 
-- [ ] Uppdatera filmcontrollern att använda `IServiceManager`.
-- [ ] Uppdatera skådespelarcontrollern att använda `IServiceManager`.
-- [ ] Uppdatera recensionscontrollern att använda `IServiceManager`.
-- [ ] Uppdatera genrecontrollern att använda `IServiceManager`.
+- [x] Uppdatera filmcontrollrarna (v1 och v2) så att alla endpoints använder `IServiceManager`.
+- [x] Uppdatera skådespelarcontrollrarna (v1 och v2) att använda `IServiceManager`.
+- [x] Uppdatera recensionscontrollrarna (v1 och v2) att använda `IServiceManager`.
+- [x] Uppdatera genrecontrollrarna (v1 och v2) att använda `IServiceManager`.
 - [ ] Kontrollera att inga controllers använder `DbContext`, repositories, `IUnitOfWork` eller AutoMapper.
 - [x] Registrera `IServiceManager` och services i `MovieApi`.
 - [ ] Registrera eventuell AutoMapper-konfiguration i `MovieApi`.
@@ -236,6 +236,8 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 - [ ] Returnera `ProblemDetails` med begriplig information vid validerings- och affärsregelproblem.
 - [ ] Använd lämpliga statuskoder, inklusive `400`, `404` och `406` där det är relevant.
 - [ ] Testa felmappning och `ProblemDetails`-format.
+- [x] Hantera och testa samtidighetsfel för PUT och DELETE i v1 och v2 samt uppdatering av film–skådespelarkopplingar.
+- [ ] Utred versionskolumn eller motsvarande skydd mot samtidiga överskrivningar.
 
 ## 9. Behåll och slutför befintliga API-beteenden
 
@@ -267,6 +269,7 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 - [ ] Testa paging, genrekrav, affärsregler, PATCH och felhantering utöver minimikravet.
 - [x] Lägg till och kör ett integrationstest för lyckad PUT av film; verifiera 204 och att värdena sparas via GET.
 - [x] Lägg till och kör Actor-integrationstester för GET med/utan `includeMovies`, POST, PUT och DELETE.
+- [x] Testa genre-endpoints och valideringssvar via HTTP i v1 och v2.
 - [ ] Kör relevanta tester för övriga ändringar.
 
 ### Dokumentation och kontroll
@@ -312,8 +315,8 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 
 ## Sammanfattning
 
-- Klara tasks: **97**
-- Ej klara tasks: **86**
-- Totalt: **183**
+- Klara tasks: **103**
+- Ej klara tasks: **83**
+- Totalt: **186**
 
 Uppdatera siffrorna när checklistans status ändras.

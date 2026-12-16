@@ -2,6 +2,7 @@
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
+using MovieServiceContracts.Results;
 
 namespace MovieServiceContracts.Reviews
 {
@@ -31,19 +32,21 @@ namespace MovieServiceContracts.Reviews
         Task<ReviewDto?> GetReviewAsync(int id);
 
         /// <summary>
-        /// Creates a review from the supplied data.
+        /// Creates a review for an existing movie.
         /// </summary>
         /// <param name="dto">The review data to create.</param>
-        /// <returns>The created review.</returns>
-        Task<ReviewDto> CreateReviewAsync(ReviewCreateDto dto);
+        /// <returns>The created review, or a not-found error if its movie does not exist.</returns>
+        Task<ServiceResult<ReviewDto>> CreateReviewAsync(ReviewCreateDto dto);
 
         /// <summary>
-        /// Updates an existing review.
+        /// Updates an existing review for an existing movie.
         /// </summary>
         /// <param name="id">The review ID.</param>
         /// <param name="dto">The updated review data.</param>
-        /// <returns>True if the review was updated; otherwise, false if it was not found.</returns>
-        Task<bool> UpdateReviewAsync(int id, ReviewUpdateDto dto);
+        /// <returns>
+        /// Whether the update succeeded, or a not-found error if the review or its movie does not exist.
+        /// </returns>
+        Task<ServiceResult<bool>> UpdateReviewAsync(int id, ReviewUpdateDto dto);
 
         /// <summary>
         /// Deletes an existing review.

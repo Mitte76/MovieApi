@@ -1,23 +1,22 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
-using MovieCore.Models;
-using MovieServices.Mapping;
+using MovieServiceContracts;
+using MovieServiceContracts.Results;
 
 namespace MovieApi.Controllers.v1
 {
     /// <summary>Provides version 1 endpoints for managing movies and their actors.</summary>
-    /// <param name="unitOfWork">The unit of work used to access movie data.</param>
+    /// <param name="serviceManager">The service manager used for movie operations.</param>
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class MoviesController(IUnitOfWork unitOfWork) : ControllerBase
+    public class MoviesController(IServiceManager serviceManager) : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IServiceManager _serviceManager = serviceManager;
 
         /// <summary>Gets movies matching the requested filters.</summary>
         /// <param name="include">Related data to include.</param>
@@ -29,26 +28,7 @@ namespace MovieApi.Controllers.v1
             [FromQuery] MovieFilter filter
         )
         {
-            var includeDetails = include.ShowDetails || include.ShowAll;
-            var includeReviews = include.ShowReviews || include.ShowAll;
-            var includeActors = include.ShowActors || include.ShowAll;
-            var includeRoles = include.ShowRoles || include.ShowAll;
-            var includeGenre = include.ShowGenre || include.ShowAll;
-
-            var movies = await _unitOfWork.Movies.GetAllFilteredAsync(filter, include);
-
-            return movies
-                .Select(movie =>
-                    DtoMapper.MovieToDetailedDto(
-                        movie,
-                        includeRoles,
-                        includeActors,
-                        includeDetails,
-                        includeGenre,
-                        includeReviews
-                    )
-                )
-                .ToList();
+            return Ok(await _serviceManager.Movies.GetMoviesAsync(filter, include));
         }
 
         /// <summary>Gets a movie by ID.</summary>
@@ -61,29 +41,8 @@ namespace MovieApi.Controllers.v1
             [FromQuery] MovieIncludeOptions include
         )
         {
-            var includeDetails = include.ShowDetails || include.ShowAll;
-            var includeReviews = include.ShowReviews || include.ShowAll;
-            var includeRoles = include.ShowRoles || include.ShowAll;
-            var includeActors = include.ShowActors || include.ShowAll;
-            var includeGenre = include.ShowGenre || include.ShowAll;
-
-            var movie = await _unitOfWork.Movies.GetSingleAsync(id, include, false);
-
-            if (movie == null)
-            {
-                return NotFound();
-            }
-
-            MovieDetailedDto movieDetailedDto = DtoMapper.MovieToDetailedDto(
-                movie,
-                includeRoles,
-                includeActors,
-                includeDetails,
-                includeGenre,
-                includeReviews
-            );
-
-            return movieDetailedDto;
+            var movie = await _serviceManager.Movies.GetMovieAsync(id, include);
+            return movie is null ? NotFound() : Ok(movie);
         }
 
         /// <summary>Gets a movie with its related data.</summary>
@@ -92,19 +51,8 @@ namespace MovieApi.Controllers.v1
         [HttpGet("{id}/details")]
         public async Task<ActionResult<MovieDetailedDto>> GetMovieDetails(int id)
         {
-            var movie = await _unitOfWork.Movies.GetSingleAsync(
-                id,
-                new MovieIncludeOptions() { ShowAll = true },
-                false
-            );
-
-            if (movie == null)
-            {
-                return NotFound();
-            }
-            MovieDetailedDto movieDetailedDto = DtoMapper.MovieToDetailedDto(movie);
-
-            return movieDetailedDto;
+            var movie = await _serviceManager.Movies.GetMovieDetailsAsync(id);
+            return movie is null ? NotFound() : Ok(movie);
         }
 
         /// <summary>Updates a movie and its supplied related data.</summary>
@@ -115,86 +63,29 @@ namespace MovieApi.Controllers.v1
         [ConcurrencyResource(ConcurrencyResource.Movie)]
         public async Task<IActionResult> PutMovie(int id, UpdateMovieDto dtoMovie)
         {
-            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(id);
+            var result = await _serviceManager.Movies.UpdateMovieAsync(id, dtoMovie);
 
-            if (movie is null)
+            if (result.IsSuccess && result.Value is true)
+            {
+                return NoContent();
+            }
+
+            if (!result.IsSuccess && result.Errors.All(error => error.Type == ServiceErrorType.NotFound))
             {
                 return NotFound();
             }
 
-            var genreIds = dtoMovie.GenreIds.Distinct().ToArray();
-
-            var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
-
-            if (genres.Count != genreIds.Length)
+            if (!result.IsSuccess && result.Errors.All(error => error.Type == ServiceErrorType.Validation))
             {
-                ModelState.AddModelError(
-                    nameof(dtoMovie.GenreIds),
-                    "One or more genre IDs do not exist."
-                );
-            }
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(error.PropertyName!, error.Message);
+                }
 
-            var actorIds = dtoMovie.ActorIds.Distinct().ToArray();
-
-            var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
-
-            if (actors.Count != actorIds.Length)
-            {
-                ModelState.AddModelError(
-                    nameof(dtoMovie.ActorIds),
-                    "One or more actor IDs do not exist."
-                );
-            }
-
-            if (!ModelState.IsValid)
-            {
                 return ValidationProblem(ModelState);
             }
 
-            movie.Title = dtoMovie.Title;
-            movie.Year = dtoMovie.Year;
-            movie.Duration = dtoMovie.Duration;
-            movie.Genres = genres;
-
-            var movieActorsToRemove = movie
-                .MovieActors.Where(movieActor => !actorIds.Contains(movieActor.ActorId))
-                .ToList();
-
-            _unitOfWork.Movies.RemoveMovieActors(movieActorsToRemove);
-
-            foreach (var actorId in actorIds)
-            {
-                if (!movie.MovieActors.Any(movieActor => movieActor.ActorId == actorId))
-                {
-                    movie.MovieActors.Add(new MovieActor { ActorId = actorId });
-                }
-            }
-            if (dtoMovie.Details is null)
-            {
-                if (movie.Details is not null)
-                {
-                    _unitOfWork.Movies.RemoveDetails(movie.Details);
-                    movie.Details = null;
-                }
-            }
-            else if (movie.Details is null)
-            {
-                movie.Details = new MovieDetails
-                {
-                    Budget = dtoMovie.Details.Budget,
-                    Synopsis = dtoMovie.Details.Synopsis,
-                    Language = dtoMovie.Details.Language,
-                };
-            }
-            else
-            {
-                movie.Details.Budget = dtoMovie.Details.Budget;
-                movie.Details.Synopsis = dtoMovie.Details.Synopsis;
-                movie.Details.Language = dtoMovie.Details.Language;
-            }
-
-            await _unitOfWork.CompleteAsync();
-            return NoContent();
+            throw new InvalidOperationException("Unexpected result when updating movie.");
         }
 
         /// <summary>Links an actor to a movie with an optional role.</summary>
@@ -229,23 +120,23 @@ namespace MovieApi.Controllers.v1
             MovieActorUpdateDto dto
         )
         {
-            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(movieId);
-            if (movie is null)
-            {
-                return NotFound();
-            }
-
-            var movieActor = movie.MovieActors.FirstOrDefault(movieActor =>
-                movieActor.ActorId == actorId
+            var result = await _serviceManager.Movies.UpdateMovieActorRoleAsync(
+                movieId,
+                actorId,
+                dto.Role
             );
-            if (movieActor is null)
+
+            if (result.IsSuccess && result.Value is true)
+            {
+                return NoContent();
+            }
+
+            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.NotFound)
             {
                 return NotFound();
             }
 
-            movieActor.Role = dto.Role;
-            await _unitOfWork.CompleteAsync();
-            return NoContent();
+            throw new InvalidOperationException("Unexpected result when updating movie actor role.");
         }
 
         private async Task<ActionResult<MovieActorDto>> AddMovieActorAsync(
@@ -254,40 +145,28 @@ namespace MovieApi.Controllers.v1
             string? role
         )
         {
-            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(movieId);
-            if (movie is null)
-            {
-                return NotFound($"Movie {movieId} was not found.");
-            }
-
-            var actor = await _unitOfWork.Actors.GetActorAsync(actorId, true);
-
-            if (actor is null)
-            {
-                return NotFound($"Actor {actorId} was not found.");
-            }
-
-            if (movie.MovieActors.Any(movieActor => movieActor.ActorId == actorId))
-            {
-                return Conflict("This actor is already linked to the movie.");
-            }
-
-            var movieActor = new MovieActor
-            {
-                MovieId = movieId,
-                ActorId = actor.Id,
-                Role = role,
-                Actor = actor,
-            };
-
-            movie.MovieActors.Add(movieActor);
-            await _unitOfWork.CompleteAsync();
-
-            return CreatedAtAction(
-                nameof(GetMovie),
-                new { id = movieId },
-                DtoMapper.MovieActorToDto(movieActor)
+            var result = await _serviceManager.Movies.AddActorToMovieAsync(
+                movieId,
+                actorId,
+                role
             );
+
+            if (result.IsSuccess && result.Value is MovieActorDto movieActor)
+            {
+                return CreatedAtAction(nameof(GetMovie), new { id = movieId }, movieActor);
+            }
+
+            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.NotFound)
+            {
+                return NotFound(result.Error.Message);
+            }
+
+            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.Conflict)
+            {
+                return Conflict(result.Error.Message);
+            }
+
+            throw new InvalidOperationException("Unexpected result when linking actor to movie.");
         }
 
         /// <summary>Creates a movie.</summary>
@@ -296,67 +175,24 @@ namespace MovieApi.Controllers.v1
         [HttpPost]
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto dtoMovie)
         {
-            var genreIds = dtoMovie.GenreIds.Distinct().ToArray();
-            var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
+            var result = await _serviceManager.Movies.CreateMovieAsync(dtoMovie);
 
-            if (genres.Count != genreIds.Length)
+            if (result.IsSuccess && result.Value is MovieDto movie)
             {
-                ModelState.AddModelError(
-                    nameof(dtoMovie.GenreIds),
-                    "One or more genre IDs do not exist."
-                );
+                return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movie);
             }
 
-            var actorIds = dtoMovie.ActorIds.Distinct().ToArray();
-            var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
-            if (actors.Count != actorIds.Length)
+            if (!result.IsSuccess && result.Errors.All(error => error.Type == ServiceErrorType.Validation))
             {
-                ModelState.AddModelError(
-                    nameof(dtoMovie.ActorIds),
-                    "One or more actor IDs do not exist."
-                );
-            }
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(error.PropertyName!, error.Message);
+                }
 
-            if (!ModelState.IsValid)
-            {
                 return ValidationProblem(ModelState);
             }
 
-            var movie = new Movie
-            {
-                Year = dtoMovie.Year,
-                Duration = dtoMovie.Duration,
-                Title = dtoMovie.Title,
-                Genres = genres,
-                MovieActors = actors
-                    .Select(actor => new MovieActor { ActorId = actor.Id })
-                    .ToList(),
-                Reviews = dtoMovie
-                    .Reviews.Select(review => new Review
-                    {
-                        Rating = review.Rating,
-                        ReviewerName = review.ReviewerName,
-                        Comment = review.Comment,
-                    })
-                    .ToList(),
-                Details = dtoMovie.Details is null
-                    ? null
-                    : new MovieDetails
-                    {
-                        Budget = dtoMovie.Details.Budget,
-                        Synopsis = dtoMovie.Details.Synopsis,
-                        Language = dtoMovie.Details.Language,
-                    },
-            };
-
-            _unitOfWork.Movies.Add(movie);
-            await _unitOfWork.CompleteAsync();
-
-            return CreatedAtAction(
-                nameof(GetMovie),
-                new { id = movie.Id },
-                DtoMapper.MovieToDto(movie)
-            );
+            throw new InvalidOperationException("Unexpected result when creating movie.");
         }
 
         /// <summary>Deletes a movie by ID.</summary>
@@ -366,20 +202,8 @@ namespace MovieApi.Controllers.v1
         [ConcurrencyResource(ConcurrencyResource.Movie)]
         public async Task<IActionResult> DeleteMovie(int id)
         {
-            var movie = await _unitOfWork.Movies.GetSingleAsync(
-                id,
-                new MovieIncludeOptions(),
-                true
-            );
-            if (movie == null)
-            {
-                return NotFound();
-            }
-
-            _unitOfWork.Movies.Remove(movie);
-            await _unitOfWork.CompleteAsync();
-
-            return NoContent();
+            var deleted = await _serviceManager.Movies.DeleteMovieAsync(id);
+            return deleted ? NoContent() : NotFound();
         }
     }
 }

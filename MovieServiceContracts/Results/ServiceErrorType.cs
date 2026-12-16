@@ -14,5 +14,10 @@
         /// The requested resource does not exist.
         /// </summary>
         NotFound,
+
+        /// <summary>
+        /// The operation conflicts with the current resource state.
+        /// </summary>
+        Conflict,
     }
 }

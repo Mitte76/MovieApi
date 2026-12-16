@@ -2,6 +2,7 @@
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
+using MovieServiceContracts.Results;
 
 namespace MovieServiceContracts.Movies
 {
@@ -53,16 +54,38 @@ namespace MovieServiceContracts.Movies
         /// Creates a movie from the supplied data.
         /// </summary>
         /// <param name="dto">The movie data to create.</param>
-        /// <returns>The created movie.</returns>
-        Task<MovieDto> CreateMovieAsync(MovieCreateDto dto);
+        /// <returns>The created movie, or validation errors for related IDs that do not exist.</returns>
+        Task<ServiceResult<MovieDto>> CreateMovieAsync(MovieCreateDto dto);
 
         /// <summary>
-        /// Updates an existing movie.
+        /// Updates an existing movie and its supplied related data.
         /// </summary>
         /// <param name="id">The movie ID.</param>
         /// <param name="dto">The updated movie data.</param>
-        /// <returns>True if the movie was updated; otherwise, false if it was not found.</returns>
-        Task<bool> UpdateMovieAsync(int id, UpdateMovieDto dto);
+        /// <returns>Success, not found, or validation errors for related IDs that do not exist.</returns>
+        Task<ServiceResult<bool>> UpdateMovieAsync(int id, UpdateMovieDto dto);
+
+        /// <summary>
+        /// Links an actor to a movie.
+        /// </summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="actorId">The actor ID.</param>
+        /// <param name="role">The actor's role in the movie.</param>
+        /// <returns>The association, or not-found/conflict errors.</returns>
+        Task<ServiceResult<MovieActorDto>> AddActorToMovieAsync(
+            int movieId,
+            int actorId,
+            string? role
+        );
+
+        /// <summary>
+        /// Updates the role for an actor linked to a movie.
+        /// </summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="actorId">The actor ID.</param>
+        /// <param name="role">The updated role.</param>
+        /// <returns>Success, or a not-found error if the movie or association does not exist.</returns>
+        Task<ServiceResult<bool>> UpdateMovieActorRoleAsync(int movieId, int actorId, string role);
 
         /// <summary>
         /// Deletes an existing movie.

@@ -1,6 +1,7 @@
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
+using MovieCore.DTOs.Update;
 using MovieCore.Models;
 using MovieServices.Movies;
 
@@ -27,6 +28,7 @@ public class MovieServiceTests
 
         var result = await new MovieService(uow).CreateMovieAsync(dto);
 
+        Assert.True(result.IsSuccess);
         Assert.Equal(new[] { 2 }, uow.GenreRepository.RequestedIds);
         Assert.Equal(new[] { 3 }, uow.ActorRepository.RequestedIds);
         Assert.NotNull(uow.MovieRepository.Added);
@@ -37,9 +39,123 @@ public class MovieServiceTests
         Assert.Equal("Alex", Assert.Single(added.Reviews).ReviewerName);
         Assert.NotNull(added.Details);
         Assert.Equal("Story", added.Details.Synopsis);
-        Assert.Equal("Film", result.Title);
-        Assert.Equal("Drama", Assert.Single(result.Genres).GenreName);
+        Assert.Equal("Film", result.Value!.Title);
+        Assert.Equal("Drama", Assert.Single(result.Value.Genres).GenreName);
         Assert.Equal(1, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task CreateMovie_MissingRelatedIdsReturnsFieldErrorsWithoutSaving()
+    {
+        var uow = new ServiceTestUnitOfWork();
+        var dto = new MovieCreateDto { GenreIds = [2], ActorIds = [3] };
+
+        var result = await new MovieService(uow).CreateMovieAsync(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Collection(
+            result.Errors,
+            error => Assert.Equal(nameof(dto.GenreIds), error.PropertyName),
+            error => Assert.Equal(nameof(dto.ActorIds), error.PropertyName)
+        );
+        Assert.Null(uow.MovieRepository.Added);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateMovie_UpdatesRelationsAndDetailsAndSaves()
+    {
+        var previousAssociation = new MovieActor { MovieId = 7, ActorId = 2 };
+        var retainedAssociation = new MovieActor { MovieId = 7, ActorId = 3 };
+        var movie = new Movie
+        {
+            Id = 7,
+            Title = "Old",
+            Year = "1990",
+            Duration = "80",
+            Genres = [new Genre { Id = 1, GenreName = "Old genre" }],
+            MovieActors = [previousAssociation, retainedAssociation],
+            Details = new MovieDetails { Budget = "old", Synopsis = "Old synopsis", Language = "Old" },
+        };
+        var uow = new ServiceTestUnitOfWork();
+        uow.MovieRepository.Single = movie;
+        uow.GenreRepository.Items = [new Genre { Id = 5, GenreName = "Drama" }];
+        uow.ActorRepository.Items = [new Actor { Id = 3, Name = "Alice" }, new Actor { Id = 4, Name = "Bob" }];
+        var dto = new UpdateMovieDto
+        {
+            Title = "New",
+            Year = "2025",
+            Duration = "100",
+            GenreIds = [5],
+            ActorIds = [3, 4],
+            Details = new UpdateMovieDetailsDto { Budget = "new", Synopsis = "New synopsis", Language = "English" },
+        };
+
+        var result = await new MovieService(uow).UpdateMovieAsync(7, dto);
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value);
+        Assert.Equal(7, uow.MovieRepository.RequestedUpdateId);
+        Assert.Equal(("New", "2025", "100"), (movie.Title, movie.Year, movie.Duration));
+        Assert.Equal(5, Assert.Single(movie.Genres).Id);
+        Assert.Same(previousAssociation, Assert.Single(uow.MovieRepository.RemovedMovieActors));
+        Assert.Contains(movie.MovieActors, association => association.ActorId == 4);
+        Assert.Equal(("new", "New synopsis", "English"), (movie.Details!.Budget, movie.Details.Synopsis, movie.Details.Language));
+        Assert.Equal(1, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateMovie_InvalidRelatedIdsDoNotChangeOrSaveMovie()
+    {
+        var movie = new Movie { Id = 7, Title = "Unchanged" };
+        var uow = new ServiceTestUnitOfWork();
+        uow.MovieRepository.Single = movie;
+        var dto = new UpdateMovieDto { Title = "Changed", GenreIds = [2], ActorIds = [3] };
+
+        var result = await new MovieService(uow).UpdateMovieAsync(7, dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(2, result.Errors.Count);
+        Assert.Equal("Unchanged", movie.Title);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task AddActorToMovie_CreatesAssociationAndRejectsDuplicate()
+    {
+        var actor = new Actor { Id = 4, Name = "Alex" };
+        var movie = new Movie { Id = 7 };
+        var uow = new ServiceTestUnitOfWork();
+        uow.MovieRepository.Single = movie;
+        uow.ActorRepository.Single = actor;
+        var service = new MovieService(uow);
+
+        var added = await service.AddActorToMovieAsync(7, 4, "Lead");
+        var duplicate = await service.AddActorToMovieAsync(7, 4, "Lead");
+
+        Assert.True(added.IsSuccess);
+        Assert.Equal("Alex", added.Value!.ActorName);
+        Assert.Equal("Lead", added.Value.Role);
+        Assert.Equal(1, movie.MovieActors.Count);
+        Assert.False(duplicate.IsSuccess);
+        Assert.Equal(MovieServiceContracts.Results.ServiceErrorType.Conflict, duplicate.Error!.Type);
+        Assert.Equal(1, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateMovieActorRole_MissingMovieOrAssociationReturnsNotFound()
+    {
+        var movie = new Movie { Id = 7 };
+        var uow = new ServiceTestUnitOfWork();
+        uow.MovieRepository.Single = movie;
+
+        var missingAssociation = await new MovieService(uow).UpdateMovieActorRoleAsync(7, 4, "Lead");
+        uow.MovieRepository.Single = null;
+        var missingMovie = await new MovieService(uow).UpdateMovieActorRoleAsync(99, 4, "Lead");
+
+        Assert.False(missingAssociation.IsSuccess);
+        Assert.False(missingMovie.IsSuccess);
+        Assert.Equal(0, uow.SaveCount);
     }
 
     [Fact]

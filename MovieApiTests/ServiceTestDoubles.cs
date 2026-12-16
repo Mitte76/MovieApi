@@ -39,14 +39,21 @@ internal sealed class TestMovieRepository : IMovieRepository
     public MovieFilter? Filter { get; private set; }
     public PagingParameters? Paging { get; private set; }
 
-    public Task<IEnumerable<Movie>> GetAllFilteredAsync(MovieFilter filter, MovieIncludeOptions include)
+    public Task<IEnumerable<Movie>> GetAllFilteredAsync(
+        MovieFilter filter,
+        MovieIncludeOptions include
+    )
     {
         Filter = filter;
         Include = include;
         return Task.FromResult<IEnumerable<Movie>>(Items);
     }
 
-    public Task<PagedResult<Movie>> GetAllFilteredPagedAsync(MovieFilter filter, MovieIncludeOptions include, PagingParameters paging)
+    public Task<PagedResult<Movie>> GetAllFilteredPagedAsync(
+        MovieFilter filter,
+        MovieIncludeOptions include,
+        PagingParameters paging
+    )
     {
         Filter = filter;
         Include = include;
@@ -67,16 +74,22 @@ internal sealed class TestMovieRepository : IMovieRepository
     }
 
     public void Add(Movie movie) => Added = movie;
+
     public void Remove(Movie movie) => Removed = movie;
+
     public Task<Movie?> GetSingleForUpdateAsync(int id) => Task.FromResult(Single);
-    public Task<bool> AnyAsync(int id) => Exists.HasValue
-        ? Task.FromResult(Exists.Value)
-        : throw new NotSupportedException();
+
+    public Task<bool> AnyAsync(int id) =>
+        Exists.HasValue ? Task.FromResult(Exists.Value) : throw new NotSupportedException();
+
     public void Update(Movie movie) => throw new NotSupportedException();
+
     public void RemoveMovieActors(IEnumerable<MovieActor> movieActors)
     {
-        if (movieActors.Any()) throw new NotSupportedException();
+        if (movieActors.Any())
+            throw new NotSupportedException();
     }
+
     public void RemoveDetails(MovieDetails details) => throw new NotSupportedException();
 }
 
@@ -97,8 +110,11 @@ internal sealed class TestActorRepository : IActorRepository
     public Task<IEnumerable<Actor>> GetActorsForMovieAsync(int[] actorIds)
     {
         RequestedIds = actorIds;
-        return Task.FromResult<IEnumerable<Actor>>(Items.Where(actor => actorIds.Contains(actor.Id)).ToList());
+        return Task.FromResult<IEnumerable<Actor>>(
+            Items.Where(actor => actorIds.Contains(actor.Id)).ToList()
+        );
     }
+
     public Task<Actor?> GetActorAsync(int actorId, bool trackChanges, bool includeMovies = false)
     {
         RequestedId = actorId;
@@ -106,22 +122,26 @@ internal sealed class TestActorRepository : IActorRepository
         IncludeMovies = includeMovies;
         return Task.FromResult(Single);
     }
+
     public Task<IEnumerable<Actor>> GetAllAsync(bool includeMovies)
     {
         IncludeMovies = includeMovies;
         return Task.FromResult<IEnumerable<Actor>>(Items);
     }
+
     public Task<PagedResult<Actor>> GetAllPagedAsync(bool includeMovies, PagingParameters paging)
     {
         IncludeMovies = includeMovies;
         Paging = paging;
         return Task.FromResult(Page);
     }
+
     public void Add(Actor actor) => Added = actor;
+
     public void Remove(Actor actor) => Removed = actor;
-    public Task<bool> AnyAsync(int id) => Exists.HasValue
-        ? Task.FromResult(Exists.Value)
-        : throw new NotSupportedException();
+
+    public Task<bool> AnyAsync(int id) =>
+        Exists.HasValue ? Task.FromResult(Exists.Value) : throw new NotSupportedException();
 }
 
 internal sealed class TestReviewRepository : IReviewRepository
@@ -135,23 +155,29 @@ internal sealed class TestReviewRepository : IReviewRepository
     public bool? TrackChanges { get; private set; }
     public int? RequestedId { get; private set; }
     public PagingParameters? Paging { get; private set; }
+
     public Task<IEnumerable<Review>> GetAllAsync() => Task.FromResult<IEnumerable<Review>>(Items);
+
     public Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging)
     {
         Paging = paging;
         return Task.FromResult(Page);
     }
+
     public Task<Review?> GetAsync(int id, bool trackChanges)
     {
         RequestedId = id;
         TrackChanges = trackChanges;
         return Task.FromResult(Single);
     }
+
     public void Add(Review review) => Added = review;
+
     public void Remove(Review review) => Removed = review;
-    public Task<bool> AnyAsync(int id) => Exists.HasValue
-        ? Task.FromResult(Exists.Value)
-        : throw new NotSupportedException();
+
+    public Task<bool> AnyAsync(int id) =>
+        Exists.HasValue ? Task.FromResult(Exists.Value) : throw new NotSupportedException();
+
     public void Update(Review review) => throw new NotSupportedException();
 }
 
@@ -167,28 +193,40 @@ internal sealed class TestGenreRepository : IGenreRepository
     public int? RequestedId { get; private set; }
     public int[]? RequestedIds { get; private set; }
     public PagingParameters? Paging { get; private set; }
-    public Task<IEnumerable<Genre>> GetAllGenresAsync() => Task.FromResult<IEnumerable<Genre>>(Items);
+
+    public Task<IEnumerable<Genre>> GetAllGenresAsync() =>
+        Task.FromResult<IEnumerable<Genre>>(Items);
+
     public Task<PagedResult<Genre>> GetAllGenresPagedAsync(PagingParameters paging)
     {
         Paging = paging;
         return Task.FromResult(Page);
     }
+
     public Task<Genre?> GetSingleGenreAsync(int id, bool trackChanges)
     {
         RequestedId = id;
         TrackChanges = trackChanges;
         return Task.FromResult(!trackChanges && ExistsAfterConflict == false ? null : Single);
     }
+
     public Task<IEnumerable<Genre>> GetGenresForMovieAsync(int[] genreIds)
     {
         RequestedIds = genreIds;
-        return Task.FromResult<IEnumerable<Genre>>(Items.Where(genre => genreIds.Contains(genre.Id)).ToList());
+        return Task.FromResult<IEnumerable<Genre>>(
+            Items.Where(genre => genreIds.Contains(genre.Id)).ToList()
+        );
     }
+
     public void Remove(Genre genre) => Removed = genre;
+
     public Task<bool> AnyWithNameAsync(string genreName, int? excludeGenreId = null) =>
-        Task.FromResult(Items.Any(genre =>
-            string.Equals(genre.GenreName, genreName, StringComparison.OrdinalIgnoreCase)
-            && genre.Id != excludeGenreId
-        ));
+        Task.FromResult(
+            Items.Any(genre =>
+                string.Equals(genre.GenreName, genreName, StringComparison.OrdinalIgnoreCase)
+                && genre.Id != excludeGenreId
+            )
+        );
+
     public void Add(Genre genre) => Added = genre;
 }

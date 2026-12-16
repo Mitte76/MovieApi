@@ -6,11 +6,12 @@
     /// <typeparam name="T">The type of the successful result value.</typeparam>
     public sealed class ServiceResult<T>
     {
-        private ServiceResult(bool isSuccess, T? value, ServiceError? error)
+        private ServiceResult(bool isSuccess, T? value, IReadOnlyList<ServiceError> errors)
         {
             IsSuccess = isSuccess;
             Value = value;
-            Error = error;
+            Errors = errors;
+            Error = errors.FirstOrDefault();
         }
 
         /// <summary>
@@ -24,22 +25,31 @@
         public T? Value { get; }
 
         /// <summary>
-        /// Gets the error returned by a failed operation.
+        /// Gets the first error returned by a failed operation.
         /// </summary>
         public ServiceError? Error { get; }
+
+        /// <summary>
+        /// Gets all errors returned by a failed operation.
+        /// </summary>
+        public IReadOnlyList<ServiceError> Errors { get; }
 
         /// <summary>
         /// Creates a successful result containing the specified value.
         /// </summary>
         /// <param name="value">The value returned by the operation.</param>
         /// <returns>A successful service result.</returns>
-        public static ServiceResult<T> Success(T value) => new(true, value, null);
+        public static ServiceResult<T> Success(T value) => new(true, value, []);
 
         /// <summary>
-        /// Creates a failed result containing the specified error.
+        /// Creates a failed result containing the specified errors.
         /// </summary>
-        /// <param name="error">The error describing the failure.</param>
+        /// <param name="errors">The errors describing the failure.</param>
         /// <returns>A failed service result.</returns>
-        public static ServiceResult<T> Failure(ServiceError error) => new(false, default, error);
+        public static ServiceResult<T> Failure(params ServiceError[] errors)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(errors.Length);
+            return new(false, default, errors);
+        }
     }
 }
