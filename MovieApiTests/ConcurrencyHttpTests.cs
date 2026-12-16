@@ -7,12 +7,164 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
+using MovieCore.DTOs.Update;
 using MovieCore.Models;
 
 namespace MovieApiTests;
 
 public class ConcurrencyHttpTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateMovieActor_WhenSaveConflicts_ChecksAssociation(bool exists)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var token = TestContext.Current.CancellationToken;
+        var uow = new ServiceTestUnitOfWork { SaveException = new DbUpdateConcurrencyException("conflict") };
+        uow.MovieRepository.Single = new Movie { Id = 3, MovieActors = [new MovieActor { MovieId = 3, ActorId = 4 }] };
+        uow.MovieRepository.AssociationExistsAfterConflict = exists;
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var baseFactory = TestApiFactory.CreateFactory(connectionString);
+            using var factory = baseFactory.WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IUnitOfWork>();
+                    services.AddScoped<IUnitOfWork>(_ => uow);
+                })
+            );
+            using var client = factory.CreateClient();
+
+            foreach (var version in new[] { 1, 2 })
+            {
+                using var response = await client.PutAsJsonAsync(
+                    $"/api/v{version}/movies/3/actors/4", new MovieActorUpdateDto { Role = "Lead" }, token
+                );
+                Assert.Equal(exists ? HttpStatusCode.Conflict : HttpStatusCode.NotFound, response.StatusCode);
+            }
+            Assert.Equal(2, uow.SaveCount);
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
+    [Theory]
+    [InlineData("actors", true)]
+    [InlineData("actors", false)]
+    [InlineData("genres", true)]
+    [InlineData("genres", false)]
+    [InlineData("movies", true)]
+    [InlineData("movies", false)]
+    [InlineData("reviews", true)]
+    [InlineData("reviews", false)]
+    public async Task Writes_ReturnNotFoundOnlyWhenResourceDisappears(string resource, bool exists)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var token = TestContext.Current.CancellationToken;
+        var uow = new ServiceTestUnitOfWork { SaveException = new DbUpdateConcurrencyException("conflict") };
+        uow.ActorRepository.Single = new Actor { Id = 3, Name = "Original", BirthYear = "1980" };
+        uow.ActorRepository.Exists = exists;
+        uow.GenreRepository.Single = new Genre { Id = 3, GenreName = "Original" };
+        uow.GenreRepository.ExistsAfterConflict = exists;
+        uow.MovieRepository.Single = new Movie { Id = 3, Title = "Original", Year = "2020", Duration = "90" };
+        uow.MovieRepository.Exists = resource == "reviews" || exists;
+        uow.ReviewRepository.Single = new Review { Id = 3, MovieId = 3, Rating = 3, ReviewerName = "Name", Comment = "Text" };
+        uow.ReviewRepository.Exists = exists;
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var baseFactory = TestApiFactory.CreateFactory(connectionString);
+            using var factory = baseFactory.WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IUnitOfWork>();
+                    services.AddScoped<IUnitOfWork>(_ => uow);
+                })
+            );
+            using var client = factory.CreateClient();
+
+            foreach (var version in new[] { 1, 2 })
+            {
+                var path = $"/api/v{version}/{resource}/3";
+                using var update = resource switch
+                {
+                    "actors" => await client.PutAsJsonAsync(path, new ActorUpdateDto { Name = "Updated", BirthYear = "1981" }, token),
+                    "genres" => await client.PutAsJsonAsync(path, new GenreCreateDto { GenreName = "Updated" }, token),
+                    "movies" => await client.PutAsJsonAsync(path, new UpdateMovieDto { Title = "Updated", Year = "2021", Duration = "100" }, token),
+                    "reviews" => await client.PutAsJsonAsync(path, new ReviewUpdateDto { MovieId = 3, Rating = 4, ReviewerName = "Name", Comment = "Updated" }, token),
+                    _ => throw new InvalidOperationException("Unknown resource."),
+                };
+                Assert.Equal(exists ? HttpStatusCode.Conflict : HttpStatusCode.NotFound, update.StatusCode);
+
+                using var delete = await client.DeleteAsync(path, token);
+                Assert.Equal(exists ? HttpStatusCode.Conflict : HttpStatusCode.NotFound, delete.StatusCode);
+            }
+            Assert.Equal(4, uow.SaveCount);
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ActorWrite_WhenSaveConflicts_UsesExistenceToChooseResponse(bool delete, bool exists)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var unitOfWork = new ServiceTestUnitOfWork
+        {
+            SaveException = new DbUpdateConcurrencyException("Internal conflict details"),
+        };
+        unitOfWork.ActorRepository.Single = new Actor { Id = 3, Name = "Original", BirthYear = "1980" };
+        unitOfWork.ActorRepository.Exists = exists;
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var baseFactory = TestApiFactory.CreateFactory(connectionString);
+            using var factory = baseFactory.WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IUnitOfWork>();
+                    services.AddScoped<IUnitOfWork>(_ => unitOfWork);
+                })
+            );
+            using var client = factory.CreateClient();
+
+            using var response = delete
+                ? await client.DeleteAsync("/api/v1/actors/3", cancellationToken)
+                : await client.PutAsJsonAsync(
+                    "/api/v1/actors/3",
+                    new ActorUpdateDto { Name = "Updated", BirthYear = "1981" },
+                    cancellationToken
+                );
+
+            Assert.Equal(exists ? HttpStatusCode.Conflict : HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(1, unitOfWork.SaveCount);
+            if (exists)
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken);
+                Assert.NotNull(problem);
+                Assert.Equal((int)HttpStatusCode.Conflict, problem.Status);
+            }
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

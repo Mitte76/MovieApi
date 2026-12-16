@@ -85,6 +85,7 @@ namespace MovieApi.Controllers.v2
         /// <param name="dto">The updated genre data.</param>
         /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id:int}")]
+        [ConcurrencyResource(ConcurrencyResource.Genre)]
         public async Task<IActionResult> PutGenre(int id, GenreCreateDto dto)
         {
             var result = await _serviceManager.Genres.UpdateGenreAsync(id, dto);
@@ -114,6 +115,7 @@ namespace MovieApi.Controllers.v2
         /// <param name="id">The genre ID.</param>
         /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id:int}")]
+        [ConcurrencyResource(ConcurrencyResource.Genre)]
         public async Task<IActionResult> DeleteGenre(int id)
         {
             var result = await _serviceManager.Genres.DeleteGenreAsync(id);

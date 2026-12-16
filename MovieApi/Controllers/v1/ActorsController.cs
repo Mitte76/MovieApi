@@ -1,25 +1,19 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
-using MovieCore.Models;
 using MovieServiceContracts;
-using MovieServices.Mapping;
 
 namespace MovieApi.Controllers.v1
 {
     /// <summary>Provides version 1 endpoints for managing actors.</summary>
-    /// <param name="unitOfWork">The unit of work used to access actors.</param>
+    /// <param name="iServiceManager">The service manager used to access actor services.</param>
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class ActorsController(IUnitOfWork unitOfWork, IServiceManager iServiceManager)
-        : ControllerBase
+    public class ActorsController(IServiceManager iServiceManager) : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IServiceManager _serviceManager = iServiceManager;
 
         /// <summary>Gets all actors.</summary>
@@ -59,28 +53,11 @@ namespace MovieApi.Controllers.v1
         /// <param name="dto">The updated actor data.</param>
         /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Actor)]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
         {
-            try
-            {
-                var updated = await _serviceManager.Actors.UpdateActorAsync(id, dto);
-
-                if (!updated)
-                {
-                    return NotFound();
-                }
-
-                return NoContent();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await _unitOfWork.Actors.AnyAsync(id))
-                {
-                    return NotFound();
-                }
-
-                throw;
-            }
+            var updated = await _serviceManager.Actors.UpdateActorAsync(id, dto);
+            return updated ? NoContent() : NotFound();
         }
 
         /// <summary>Creates an actor.</summary>
@@ -89,43 +66,20 @@ namespace MovieApi.Controllers.v1
         [HttpPost]
         public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto dto)
         {
-            var actor = new Actor { Name = dto.Name, BirthYear = dto.BirthYear };
+            var actorDto = await _serviceManager.Actors.CreateActorAsync(dto);
 
-            _unitOfWork.Actors.Add(actor);
-            await _unitOfWork.CompleteAsync();
-
-            var actorDto = DtoMapper.ActorToDto(actor);
-            return CreatedAtAction(nameof(GetActor), new { id = actor.Id }, actorDto);
+            return CreatedAtAction(nameof(GetActor), new { id = actorDto.Id }, actorDto);
         }
 
         /// <summary>Deletes an actor by ID.</summary>
         /// <param name="id">The actor ID.</param>
         /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Actor)]
         public async Task<IActionResult> DeleteActor(int id)
         {
-            var actor = await _unitOfWork.Actors.GetActorAsync(id, true);
-            if (actor == null)
-            {
-                return NotFound();
-            }
-            _unitOfWork.Actors.Remove(actor);
-
-            try
-            {
-                await _unitOfWork.CompleteAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await _unitOfWork.Actors.AnyAsync(id))
-                {
-                    return NotFound();
-                }
-
-                throw;
-            }
-
-            return NoContent();
+            var deleted = await _serviceManager.Actors.DeleteActorAsync(id);
+            return deleted ? NoContent() : NotFound();
         }
     }
 }

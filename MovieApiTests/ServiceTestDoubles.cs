@@ -29,6 +29,8 @@ internal sealed class TestMovieRepository : IMovieRepository
     public Movie? Single { get; set; }
     public Movie? Added { get; private set; }
     public Movie? Removed { get; private set; }
+    public bool? Exists { get; set; }
+    public bool? AssociationExistsAfterConflict { get; set; }
     public List<Movie> Items { get; set; } = [];
     public PagedResult<Movie> Page { get; set; } = new();
     public bool? TrackChanges { get; private set; }
@@ -57,15 +59,24 @@ internal sealed class TestMovieRepository : IMovieRepository
         RequestedId = id;
         Include = include;
         TrackChanges = trackChanges;
+        if (!trackChanges && include.ShowActors && AssociationExistsAfterConflict == false)
+        {
+            return Task.FromResult<Movie?>(new Movie { Id = id });
+        }
         return Task.FromResult(Single);
     }
 
     public void Add(Movie movie) => Added = movie;
     public void Remove(Movie movie) => Removed = movie;
-    public Task<Movie?> GetSingleForUpdateAsync(int id) => throw new NotSupportedException();
-    public Task<bool> AnyAsync(int id) => throw new NotSupportedException();
+    public Task<Movie?> GetSingleForUpdateAsync(int id) => Task.FromResult(Single);
+    public Task<bool> AnyAsync(int id) => Exists.HasValue
+        ? Task.FromResult(Exists.Value)
+        : throw new NotSupportedException();
     public void Update(Movie movie) => throw new NotSupportedException();
-    public void RemoveMovieActors(IEnumerable<MovieActor> movieActors) => throw new NotSupportedException();
+    public void RemoveMovieActors(IEnumerable<MovieActor> movieActors)
+    {
+        if (movieActors.Any()) throw new NotSupportedException();
+    }
     public void RemoveDetails(MovieDetails details) => throw new NotSupportedException();
 }
 
@@ -74,6 +85,7 @@ internal sealed class TestActorRepository : IActorRepository
     public Actor? Single { get; set; }
     public Actor? Added { get; private set; }
     public Actor? Removed { get; private set; }
+    public bool? Exists { get; set; }
     public List<Actor> Items { get; set; } = [];
     public PagedResult<Actor> Page { get; set; } = new();
     public bool? TrackChanges { get; private set; }
@@ -107,7 +119,9 @@ internal sealed class TestActorRepository : IActorRepository
     }
     public void Add(Actor actor) => Added = actor;
     public void Remove(Actor actor) => Removed = actor;
-    public Task<bool> AnyAsync(int id) => throw new NotSupportedException();
+    public Task<bool> AnyAsync(int id) => Exists.HasValue
+        ? Task.FromResult(Exists.Value)
+        : throw new NotSupportedException();
 }
 
 internal sealed class TestReviewRepository : IReviewRepository
@@ -115,6 +129,7 @@ internal sealed class TestReviewRepository : IReviewRepository
     public Review? Single { get; set; }
     public Review? Added { get; private set; }
     public Review? Removed { get; private set; }
+    public bool? Exists { get; set; }
     public List<Review> Items { get; set; } = [];
     public PagedResult<Review> Page { get; set; } = new();
     public bool? TrackChanges { get; private set; }
@@ -134,7 +149,9 @@ internal sealed class TestReviewRepository : IReviewRepository
     }
     public void Add(Review review) => Added = review;
     public void Remove(Review review) => Removed = review;
-    public Task<bool> AnyAsync(int id) => throw new NotSupportedException();
+    public Task<bool> AnyAsync(int id) => Exists.HasValue
+        ? Task.FromResult(Exists.Value)
+        : throw new NotSupportedException();
     public void Update(Review review) => throw new NotSupportedException();
 }
 
@@ -143,6 +160,7 @@ internal sealed class TestGenreRepository : IGenreRepository
     public Genre? Single { get; set; }
     public Genre? Added { get; private set; }
     public Genre? Removed { get; private set; }
+    public bool? ExistsAfterConflict { get; set; }
     public List<Genre> Items { get; set; } = [];
     public PagedResult<Genre> Page { get; set; } = new();
     public bool? TrackChanges { get; private set; }
@@ -159,7 +177,7 @@ internal sealed class TestGenreRepository : IGenreRepository
     {
         RequestedId = id;
         TrackChanges = trackChanges;
-        return Task.FromResult(Single);
+        return Task.FromResult(!trackChanges && ExistsAfterConflict == false ? null : Single);
     }
     public Task<IEnumerable<Genre>> GetGenresForMovieAsync(int[] genreIds)
     {

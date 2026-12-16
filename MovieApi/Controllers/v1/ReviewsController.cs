@@ -1,6 +1,5 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using MovieServices.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
@@ -51,6 +50,7 @@ namespace MovieApi.Controllers.v1
         /// <param name="dto">The updated review data, including its movie ID.</param>
         /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Review)]
         public async Task<IActionResult> PutReview(int id, ReviewUpdateDto dto)
         {
             var review = await _unitOfWork.Reviews.GetAsync(id, true);
@@ -69,20 +69,7 @@ namespace MovieApi.Controllers.v1
             review.ReviewerName = dto.ReviewerName;
             review.Comment = dto.Comment;
 
-            try
-            {
-                await _unitOfWork.CompleteAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await ReviewExistsAsync(id))
-                {
-                    return NotFound();
-                }
-
-                throw;
-            }
-
+            await _unitOfWork.CompleteAsync();
             return NoContent();
         }
 
@@ -119,6 +106,7 @@ namespace MovieApi.Controllers.v1
         /// <param name="id">The review ID.</param>
         /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Review)]
         public async Task<IActionResult> DeleteReview(int id)
         {
             var review = await _unitOfWork.Reviews.GetAsync(id, true);
@@ -131,11 +119,6 @@ namespace MovieApi.Controllers.v1
             await _unitOfWork.CompleteAsync();
 
             return NoContent();
-        }
-
-        private Task<bool> ReviewExistsAsync(int id)
-        {
-            return _unitOfWork.Reviews.AnyAsync(id);
         }
     }
 }

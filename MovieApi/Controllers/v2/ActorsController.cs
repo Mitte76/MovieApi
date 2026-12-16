@@ -1,6 +1,5 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using MovieServices.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
@@ -68,6 +67,7 @@ namespace MovieApi.Controllers.v2
         /// <param name="dto">The updated actor data.</param>
         /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Actor)]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
         {
             var actor = await _unitOfWork.Actors.GetActorAsync(id, true);
@@ -80,20 +80,7 @@ namespace MovieApi.Controllers.v2
             actor.Name = dto.Name;
             actor.BirthYear = dto.BirthYear;
 
-            try
-            {
-                await _unitOfWork.CompleteAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await _unitOfWork.Actors.AnyAsync(id))
-                {
-                    return NotFound();
-                }
-
-                throw;
-            }
-
+            await _unitOfWork.CompleteAsync();
             return NoContent();
         }
 
@@ -116,6 +103,7 @@ namespace MovieApi.Controllers.v2
         /// <param name="id">The actor ID.</param>
         /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Actor)]
         public async Task<IActionResult> DeleteActor(int id)
         {
             var actor = await _unitOfWork.Actors.GetActorAsync(id, true);
@@ -124,20 +112,7 @@ namespace MovieApi.Controllers.v2
                 return NotFound();
             }
             _unitOfWork.Actors.Remove(actor);
-
-            try
-            {
-                await _unitOfWork.CompleteAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await _unitOfWork.Actors.AnyAsync(id))
-                {
-                    return NotFound();
-                }
-
-                throw;
-            }
+            await _unitOfWork.CompleteAsync();
 
             return NoContent();
         }

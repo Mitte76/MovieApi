@@ -121,6 +121,7 @@ namespace MovieApi.Controllers.v2
         /// <param name="dtoMovie">The updated movie data.</param>
         /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Movie)]
         public async Task<IActionResult> PutMovie(int id, UpdateMovieDto dtoMovie)
         {
             var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(id);
@@ -230,6 +231,7 @@ namespace MovieApi.Controllers.v2
         /// <param name="dto">The updated role.</param>
         /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{movieId:int}/actors/{actorId:int}")]
+        [ConcurrencyResource(ConcurrencyResource.MovieActor)]
         public async Task<IActionResult> UpdateMovieActorRole(
             int movieId,
             int actorId,
@@ -370,6 +372,7 @@ namespace MovieApi.Controllers.v2
         /// <param name="id">The movie ID.</param>
         /// <returns>No content, or a not-found response.</returns>
         [HttpDelete("{id}")]
+        [ConcurrencyResource(ConcurrencyResource.Movie)]
         public async Task<IActionResult> DeleteMovie(int id)
         {
             var movie = await _unitOfWork.Movies.GetSingleAsync(
