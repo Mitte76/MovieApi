@@ -1,12 +1,13 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using MovieServices.Mapping;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
 using MovieCore.Models;
+using MovieServiceContracts;
+using MovieServices.Mapping;
 
 namespace MovieApi.Controllers.v1
 {
@@ -15,9 +16,11 @@ namespace MovieApi.Controllers.v1
     [ApiController]
     [ApiVersion("1.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class ActorsController(IUnitOfWork unitOfWork) : ControllerBase
+    public class ActorsController(IUnitOfWork unitOfWork, IServiceManager iServiceManager)
+        : ControllerBase
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IServiceManager _serviceManager = iServiceManager;
 
         /// <summary>Gets all actors.</summary>
         /// <param name="includeMovies">Whether to include each actor's movies.</param>
@@ -27,11 +30,9 @@ namespace MovieApi.Controllers.v1
             [FromQuery] bool includeMovies = false
         )
         {
-            var actors = await _unitOfWork.Actors.GetAllAsync(includeMovies);
+            var actors = await _serviceManager.Actors.GetActorsAsync(includeMovies);
 
-            return actors
-                .Select(actor => DtoMapper.ActorToDetailedDto(actor, includeMovies))
-                .ToList();
+            return Ok(actors);
         }
 
         /// <summary>Gets an actor by ID.</summary>
@@ -44,13 +45,13 @@ namespace MovieApi.Controllers.v1
             [FromQuery] bool includeMovies = false
         )
         {
-            var actor = await _unitOfWork.Actors.GetActorAsync(id, false, includeMovies);
+            var actor = await _serviceManager.Actors.GetActorAsync(id, includeMovies);
 
             if (actor == null)
             {
                 return NotFound();
             }
-            return DtoMapper.ActorToDetailedDto(actor, includeMovies);
+            return Ok(actor);
         }
 
         /// <summary>Updates an actor.</summary>
@@ -60,19 +61,16 @@ namespace MovieApi.Controllers.v1
         [HttpPut("{id}")]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto dto)
         {
-            var actor = await _unitOfWork.Actors.GetActorAsync(id, true);
-
-            if (actor is null)
-            {
-                return NotFound();
-            }
-
-            actor.Name = dto.Name;
-            actor.BirthYear = dto.BirthYear;
-
             try
             {
-                await _unitOfWork.CompleteAsync();
+                var updated = await _serviceManager.Actors.UpdateActorAsync(id, dto);
+
+                if (!updated)
+                {
+                    return NotFound();
+                }
+
+                return NoContent();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -83,8 +81,6 @@ namespace MovieApi.Controllers.v1
 
                 throw;
             }
-
-            return NoContent();
         }
 
         /// <summary>Creates an actor.</summary>

@@ -73,6 +73,8 @@ namespace MovieApi
             }
 
             // Configure the HTTP request pipeline.
+            app.UseMiddleware<ConcurrencyExceptionMiddleware>();
+
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();

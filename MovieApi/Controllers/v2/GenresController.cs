@@ -1,24 +1,23 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
-using MovieServices.Mapping;
-using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
-using MovieCore.Models;
+using MovieServiceContracts;
+using MovieServiceContracts.Results;
 
 namespace MovieApi.Controllers.v2
 {
     /// <summary>
     /// Provides version 2 endpoints for managing genres.
     /// </summary>
-    /// <param name="unitOfWork">The unit of work used to access genres.</param>
+    /// <param name="serviceManager">The service manager used to access genre services.</param>
     [ApiController]
     [ApiVersion("2.0")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    public class GenresController(IUnitOfWork unitOfWork) : ControllerBase
+    public class GenresController(IServiceManager serviceManager) : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IServiceManager _serviceManager = serviceManager;
 
         /// <summary>
         /// Gets a page of genres ordered by name.
@@ -30,16 +29,7 @@ namespace MovieApi.Controllers.v2
             [FromQuery] PagingParameters paging
         )
         {
-            var genres = await _unitOfWork.Genres.GetAllGenresPagedAsync(paging);
-
-            return new PagedResult<GenreDto>
-            {
-                TotalItems = genres.TotalItems,
-                CurrentPage = genres.CurrentPage,
-                PageSize = genres.PageSize,
-                TotalPages = genres.TotalPages,
-                Items = genres.Items.Select(movie => DtoMapper.GenreToDto(movie)).ToList(),
-            };
+            return await _serviceManager.Genres.GetGenresPagedAsync(paging);
         }
 
         /// <summary>
@@ -50,14 +40,14 @@ namespace MovieApi.Controllers.v2
         [HttpGet("{id:int}")]
         public async Task<ActionResult<GenreDto>> GetGenre(int id)
         {
-            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, false);
+            var genre = await _serviceManager.Genres.GetGenreAsync(id);
 
             if (genre is null)
             {
                 return NotFound();
             }
 
-            return DtoMapper.GenreToDto(genre);
+            return Ok(genre);
         }
 
         /// <summary>
@@ -68,29 +58,24 @@ namespace MovieApi.Controllers.v2
         [HttpPost]
         public async Task<ActionResult<GenreDto>> PostGenre(GenreCreateDto dto)
         {
-            var genreName = dto.GenreName.Trim();
-            if (string.IsNullOrWhiteSpace(genreName))
-            {
-                ModelState.AddModelError(nameof(dto.GenreName), "Genre name cannot be empty.");
-                return ValidationProblem(ModelState);
-            }
+            var result = await _serviceManager.Genres.CreateGenreAsync(dto);
 
-            if (await _unitOfWork.Genres.AnyWithNameAsync(genreName))
+            if (result.IsSuccess && result.Value is GenreDto)
             {
-                ModelState.AddModelError(
-                    nameof(dto.GenreName),
-                    "A genre with this name already exists."
+                return CreatedAtAction(
+                    nameof(GetGenre),
+                    new { id = result.Value.Id },
+                    result.Value
                 );
+            }
+
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.Validation } error)
+            {
+                ModelState.AddModelError(nameof(dto.GenreName), error.Message);
                 return ValidationProblem(ModelState);
             }
 
-            var genre = new Genre { GenreName = genreName };
-
-            _unitOfWork.Genres.Add(genre);
-            await _unitOfWork.CompleteAsync();
-
-            var genreDto = DtoMapper.GenreToDto(genre);
-            return CreatedAtAction(nameof(GetGenre), new { id = genre.Id }, genreDto);
+            throw new InvalidOperationException("Unexpected result when creating genre.");
         }
 
         /// <summary>
@@ -102,33 +87,25 @@ namespace MovieApi.Controllers.v2
         [HttpPut("{id:int}")]
         public async Task<IActionResult> PutGenre(int id, GenreCreateDto dto)
         {
-            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, true);
-            if (genre is null)
+            var result = await _serviceManager.Genres.UpdateGenreAsync(id, dto);
+
+            if (result.IsSuccess && result.Value is true)
+            {
+                return NoContent();
+            }
+
+            if (!result.IsSuccess && result.Error?.Type == ServiceErrorType.NotFound)
             {
                 return NotFound();
             }
 
-            var genreName = dto.GenreName.Trim();
-            if (string.IsNullOrWhiteSpace(genreName))
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.Validation } error)
             {
-                ModelState.AddModelError(nameof(dto.GenreName), "Genre name cannot be empty.");
+                ModelState.AddModelError(nameof(dto.GenreName), error.Message);
                 return ValidationProblem(ModelState);
             }
 
-            if (await _unitOfWork.Genres.AnyWithNameAsync(genreName, id))
-            {
-                ModelState.AddModelError(
-                    nameof(dto.GenreName),
-                    "A genre with this name already exists."
-                );
-                return ValidationProblem(ModelState);
-            }
-
-            genre.GenreName = genreName;
-
-            await _unitOfWork.CompleteAsync();
-
-            return NoContent();
+            throw new InvalidOperationException("Unexpected result when updating genre.");
         }
 
         /// <summary>
@@ -139,17 +116,19 @@ namespace MovieApi.Controllers.v2
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteGenre(int id)
         {
-            var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, true);
+            var result = await _serviceManager.Genres.DeleteGenreAsync(id);
 
-            if (genre is null)
+            if (result.IsSuccess)
+            {
+                return NoContent();
+            }
+
+            if (result.Error?.Type == ServiceErrorType.NotFound)
             {
                 return NotFound();
             }
 
-            _unitOfWork.Genres.Remove(genre);
-            await _unitOfWork.CompleteAsync();
-
-            return NoContent();
+            throw new InvalidOperationException("Unexpected error when deleting genre.");
         }
     }
 }

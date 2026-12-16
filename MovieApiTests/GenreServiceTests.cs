@@ -53,6 +53,85 @@ public class GenreServiceTests
     }
 
     [Fact]
+    public async Task UpdateGenre_TrimsNameUpdatesTrackedGenreAndSaves()
+    {
+        var uow = new ServiceTestUnitOfWork();
+        var genre = new Genre { Id = 3, GenreName = "Drama" };
+        uow.GenreRepository.Single = genre;
+
+        var result = await new GenreService(uow).UpdateGenreAsync(3, new GenreCreateDto { GenreName = "  Comedy  " });
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value);
+        Assert.Null(result.Error);
+        Assert.Equal(3, uow.GenreRepository.RequestedId);
+        Assert.True(uow.GenreRepository.TrackChanges);
+        Assert.Equal("Comedy", genre.GenreName);
+        Assert.Equal(1, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateGenre_UnchangedNameDoesNotConflictWithSameGenre()
+    {
+        var uow = new ServiceTestUnitOfWork();
+        var genre = new Genre { Id = 3, GenreName = "Drama" };
+        uow.GenreRepository.Single = genre;
+        uow.GenreRepository.Items = [genre];
+
+        var result = await new GenreService(uow).UpdateGenreAsync(3, new GenreCreateDto { GenreName = "Drama" });
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value);
+        Assert.Null(result.Error);
+        Assert.Equal("Drama", genre.GenreName);
+        Assert.Equal(1, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateGenre_MissingReturnsNotFoundWithoutSaving()
+    {
+        var uow = new ServiceTestUnitOfWork();
+
+        var result = await new GenreService(uow).UpdateGenreAsync(30, new GenreCreateDto { GenreName = "Drama" });
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ServiceErrorType.NotFound, result.Error?.Type);
+        Assert.Equal(30, uow.GenreRepository.RequestedId);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateGenre_EmptyNameReturnsValidationErrorWithoutChangingOrSaving()
+    {
+        var uow = new ServiceTestUnitOfWork();
+        var genre = new Genre { Id = 3, GenreName = "Drama" };
+        uow.GenreRepository.Single = genre;
+
+        var result = await new GenreService(uow).UpdateGenreAsync(3, new GenreCreateDto { GenreName = "   " });
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ServiceErrorType.Validation, result.Error?.Type);
+        Assert.Equal("Drama", genre.GenreName);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateGenre_OtherGenresNameReturnsValidationErrorWithoutChangingOrSaving()
+    {
+        var uow = new ServiceTestUnitOfWork();
+        var genre = new Genre { Id = 3, GenreName = "Drama" };
+        uow.GenreRepository.Single = genre;
+        uow.GenreRepository.Items = [genre, new Genre { Id = 4, GenreName = "Comedy" }];
+
+        var result = await new GenreService(uow).UpdateGenreAsync(3, new GenreCreateDto { GenreName = " comedy " });
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ServiceErrorType.Validation, result.Error?.Type);
+        Assert.Equal("Drama", genre.GenreName);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
     public async Task DeleteGenre_RemovesTrackedGenreAndSaves()
     {
         var uow = new ServiceTestUnitOfWork();
