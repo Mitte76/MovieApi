@@ -10,18 +10,18 @@ Ett REST API för filmer, skådespelare, roller och recensioner, byggt som en ö
 
 ## Projektstruktur och lagergränser
 
-Lösningen är under refaktorering mot en lagerindelad arkitektur:
+Lösningen är indelad i lager med beroenden in mot kärnan:
 
 | Projekt | Ansvar och beroenden |
 | --- | --- |
-| `MovieApi` | API-värd, uppstart och middleware. Refererar till `MovieData` och `MovieServices`. Controllers ligger tills vidare kvar här. |
+| `MovieApi` | API-värd, uppstart, konfiguration och middleware. Kopplar ihop `MovieData`, `MovieServices` och `MoviePresentation`. |
 | `MovieCore` | Entiteter, DTO:er samt repository- och Unit of Work-kontrakt. |
 | `MovieData` | EF Core, databas, migrationer, seedning och repositories. Refererar till `MovieCore`. |
 | `MovieServiceContracts` | Servicegränssnitt och `IServiceManager`. Refererar till `MovieCore`. |
 | `MovieServices` | Serviceimplementationer och DTO-mappning. Refererar till `MovieCore` och `MovieServiceContracts`. |
-| `MoviePresentation` | Planerat projekt för controllers; har ännu inte skapats. |
+| `MoviePresentation` | Versionerade controllers och concurrency action filter. Refererar till `MovieCore` och `MovieServiceContracts`; API-värden laddar dess controllers via MVC application parts. |
 
-Servicekontrakten finns och serviceimplementationerna för skådespelare och recensioner är implementerade. `MovieApi`-controllers använder ännu `IUnitOfWork` direkt, och service-DI samt `IServiceManager` är inte inkopplade.
+Controllers använder `IServiceManager` för API-operationer. `MovieApi` registrerar services och Unit of Work i dependency injection och ansvarar för middleware och uppstart.
 
 ## Kom igång
 
@@ -45,7 +45,7 @@ dotnet run --project MovieApi\MovieApi.csproj --launch-profile https
 
 Migrationer körs **inte** automatiskt vid appstart. Appen kör däremot seedning vid uppstart, så databasen behöver vara uppdaterad innan appen startas. Seedningen innehåller exempel på filmer, detaljer, recensioner, skådespelare, genrer och roller.
 
-Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
+Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. Alla API-anrop anger versionen i URL:en, till exempel `/api/v1/movies` eller `/api/v2/movies`; v1 är standardversionen i versionskonfigurationen, men URL-routen kräver ett versionssegment. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
 
 ## Datamodell
 
@@ -59,16 +59,16 @@ En film har valfria detaljer, flera recensioner och kan tillhöra flera genrer. 
 | --- | --- | --- |
 | GET | `/api/movies` | Lista filmer; stödjer filtrering och valbar inläsning. |
 | GET | `/api/movies/{id}` | Hämta en film; stödjer valbar inläsning. |
-| GET | `/api/movies/{id}/details` | Hämta film med detaljer, recensioner, skådespelare och genrer. Returnerar 404 om filmen eller dess detaljer saknas. |
+| GET | `/api/movies/{id}/details` | Hämta filmen med alla relaterade fält. Returnerar 404 om filmen saknas; `details` är null om filmen saknar detaljer. |
 | POST | `/api/movies` | Skapa en film. |
 | PUT | `/api/movies/{id}` | Uppdatera en film. |
 | DELETE | `/api/movies/{id}` | Ta bort en film. |
 
-På list- och ID-anropen kan `showDetails`, `showReviews`, `showActors`, `showRoles`, `showGenre` eller `showAll` sättas till `true`. `showActors` styr `actors` (skådespelarlistan) och `showRoles` styr `movieActors`, som innehåller rollnamn. `GET /api/movies/{id}` stödjer `showActors`; kontrollera att listanropet gör det i samma utsträckning. Fält för data som inte laddats kan vara tomma listor eller `null`.
+På list- och ID-anropen kan `showDetails`, `showReviews`, `showActors`, `showRoles`, `showGenre` eller `showAll` sättas till `true`. `showActors` styr `actors` (skådespelarlistan) och `showRoles` styr `movieActors`, som innehåller rollnamn. Fält för relationer som inte begärts utelämnas. Begärda samlingar returneras som tomma listor när filmen saknar sådana relationer; `details` är null när inga detaljer finns.
 
 Filmlistan kan även filtreras med `genre`, `year` och `actor`. Dessa jämförs med hela värdet; jämförelsens skiftlägeskänslighet beror på databasens kollation.
 
-`GET /api/v2/movies` returnerar ett objekt med `items`, `totalItems`, `currentPage`, `pageSize` och `totalPages`. Använd exempelvis `?page=2&pageSize=10`. Standard är sida 1 och 10 filmer per sida; `pageSize` begränsas till 1–100 och `page` till minst 1. Antalet räknas efter filtrering, och en sida utanför resultatet har en tom `items`-lista. `GET /api/v1/movies` returnerar fortfarande en vanlig lista utan paging.
+`GET /api/v2/movies` returnerar ett objekt med `items`, `totalItems`, `currentPage`, `pageSize` och `totalPages`. Använd exempelvis `?page=2&pageSize=10`. Standard är sida 1 och 10 filmer per sida; `pageSize` begränsas till 1–100 och `page` till minst 1. Antalet räknas efter filtrering, och en sida utanför resultatet har en tom `items`-lista. `GET /api/v1/movies` returnerar en vanlig lista utan paging. Samma versionsskillnad gäller skådespelar-, recensions- och genrelistorna: v1 returnerar en lista och v2 returnerar paginerat resultat.
 
 ```http
 GET /api/movies?showRoles=true&genre=Crime&year=1992&actor=Harvey%20Keitel

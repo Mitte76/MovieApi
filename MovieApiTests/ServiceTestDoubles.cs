@@ -29,12 +29,15 @@ internal sealed class TestMovieRepository : IMovieRepository
     public Movie? Single { get; set; }
     public Movie? Added { get; private set; }
     public Movie? Removed { get; private set; }
+    public List<MovieActor> RemovedMovieActors { get; } = [];
+    public MovieDetails? RemovedMovieDetails { get; private set; }
     public bool? Exists { get; set; }
     public bool? AssociationExistsAfterConflict { get; set; }
     public List<Movie> Items { get; set; } = [];
     public PagedResult<Movie> Page { get; set; } = new();
     public bool? TrackChanges { get; private set; }
     public int? RequestedId { get; private set; }
+    public int? RequestedUpdateId { get; private set; }
     public MovieIncludeOptions? Include { get; private set; }
     public MovieFilter? Filter { get; private set; }
     public PagingParameters? Paging { get; private set; }
@@ -77,20 +80,21 @@ internal sealed class TestMovieRepository : IMovieRepository
 
     public void Remove(Movie movie) => Removed = movie;
 
-    public Task<Movie?> GetSingleForUpdateAsync(int id) => Task.FromResult(Single);
+    public Task<Movie?> GetSingleForUpdateAsync(int id)
+    {
+        RequestedUpdateId = id;
+        return Task.FromResult(Single);
+    }
 
     public Task<bool> AnyAsync(int id) =>
         Exists.HasValue ? Task.FromResult(Exists.Value) : throw new NotSupportedException();
 
     public void Update(Movie movie) => throw new NotSupportedException();
 
-    public void RemoveMovieActors(IEnumerable<MovieActor> movieActors)
-    {
-        if (movieActors.Any())
-            throw new NotSupportedException();
-    }
+    public void RemoveMovieActors(IEnumerable<MovieActor> movieActors) =>
+        RemovedMovieActors.AddRange(movieActors);
 
-    public void RemoveDetails(MovieDetails details) => throw new NotSupportedException();
+    public void RemoveDetails(MovieDetails details) => RemovedMovieDetails = details;
 }
 
 internal sealed class TestActorRepository : IActorRepository

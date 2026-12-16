@@ -1,0 +1,433 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MovieCore.DTOs.Create;
+using MovieCore.DTOs.Read;
+using MovieCore.DTOs.Update;
+using MovieCore.Models;
+using MovieData;
+
+namespace MovieApiTests;
+
+public class MovieHttpTests
+{
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Movies_CreateUpdateValidateAndManageActors(int version)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var token = TestContext.Current.CancellationToken;
+        var path = $"/api/v{version}/movies";
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var factory = TestApiFactory.CreateFactory(connectionString);
+            using var client = factory.CreateClient();
+            var options = new DbContextOptionsBuilder<MovieApiContext>()
+                .UseSqlServer(connectionString)
+                .Options;
+            await using var context = new MovieApiContext(options);
+            var genre = new Genre { GenreName = "HTTP Movie Genre" };
+            var replacementGenre = new Genre { GenreName = "HTTP Replacement Genre" };
+            var actor = new Actor { Name = "HTTP First Actor", BirthYear = "1980" };
+            var secondActor = new Actor { Name = "HTTP Second Actor", BirthYear = "1981" };
+            var thirdActor = new Actor { Name = "HTTP Third Actor", BirthYear = "1982" };
+            context.Set<Genre>().AddRange(genre, replacementGenre);
+            context.Actors.AddRange(actor, secondActor, thirdActor);
+            await context.SaveChangesAsync(token);
+
+            var invalidCreate = new MovieCreateDto
+            {
+                Title = "Invalid movie",
+                Year = "2020",
+                Duration = "90",
+                GenreIds = [int.MaxValue],
+                ActorIds = [int.MaxValue],
+            };
+            using var invalidCreateResponse = await client.PostAsJsonAsync(
+                path,
+                invalidCreate,
+                token
+            );
+            await AssertRelatedIdErrorsAsync(invalidCreateResponse, token);
+            Assert.False(
+                await context.Movies.AnyAsync(movie => movie.Title == "Invalid movie", token)
+            );
+
+            var create = new MovieCreateDto
+            {
+                Title = "HTTP Movie",
+                Year = "2020",
+                Duration = "90",
+                GenreIds = [genre.Id, genre.Id],
+                ActorIds = [actor.Id, actor.Id],
+                Details = new DetailsDto
+                {
+                    Budget = "100",
+                    Synopsis = "Original",
+                    Language = "English",
+                },
+            };
+            using var createdResponse = await client.PostAsJsonAsync(path, create, token);
+            Assert.Equal(HttpStatusCode.Created, createdResponse.StatusCode);
+            var created = await createdResponse.Content.ReadFromJsonAsync<MovieDto>(token);
+            Assert.NotNull(created);
+            Assert.True(created.Id > 0);
+            Assert.Equal(genre.Id, Assert.Single(created.Genres).Id);
+            Assert.NotNull(createdResponse.Headers.Location);
+            Assert.EndsWith(
+                $"{path}/{created.Id}",
+                createdResponse.Headers.Location.ToString(),
+                StringComparison.OrdinalIgnoreCase
+            );
+            var moviePath = $"{path}/{created.Id}";
+
+            using var invalidUpdate = await client.PutAsJsonAsync(
+                moviePath,
+                new UpdateMovieDto
+                {
+                    Title = "Should not be saved",
+                    Year = "2022",
+                    Duration = "100",
+                    GenreIds = [int.MaxValue],
+                    ActorIds = [int.MaxValue],
+                },
+                token
+            );
+            await AssertRelatedIdErrorsAsync(invalidUpdate, token);
+            var unchanged = await client.GetFromJsonAsync<MovieDetailedDto>(
+                $"{moviePath}/details",
+                token
+            );
+            Assert.NotNull(unchanged);
+            Assert.Equal("HTTP Movie", unchanged.Title);
+            Assert.Equal(genre.Id, Assert.Single(unchanged.Genres!).Id);
+            Assert.Equal(actor.Id, Assert.Single(unchanged.Actors!).Id);
+            Assert.Equal("Original", unchanged.Details!.Synopsis);
+
+            using var addActor = await client.PostAsJsonAsync(
+                $"{moviePath}/actors",
+                new MovieActorCreateDto { ActorId = secondActor.Id, Role = "Lead" },
+                token
+            );
+            Assert.Equal(HttpStatusCode.Created, addActor.StatusCode);
+            var association = await addActor.Content.ReadFromJsonAsync<MovieActorDto>(token);
+            Assert.NotNull(association);
+            Assert.Equal(("HTTP Second Actor", "Lead"), (association.ActorName, association.Role));
+            Assert.NotNull(addActor.Headers.Location);
+            Assert.EndsWith(
+                moviePath,
+                addActor.Headers.Location.ToString(),
+                StringComparison.OrdinalIgnoreCase
+            );
+
+            using var duplicate = await client.PostAsJsonAsync(
+                $"{moviePath}/actors",
+                new MovieActorCreateDto { ActorId = secondActor.Id, Role = "Lead" },
+                token
+            );
+            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+            Assert.Equal(
+                "This actor is already linked to the movie.",
+                await duplicate.Content.ReadAsStringAsync(token)
+            );
+
+            using var addWithoutRole = await client.PostAsync(
+                $"{moviePath}/actors/{thirdActor.Id}",
+                null,
+                token
+            );
+            Assert.Equal(HttpStatusCode.Created, addWithoutRole.StatusCode);
+            var withoutRole = await addWithoutRole.Content.ReadFromJsonAsync<MovieActorDto>(token);
+            Assert.NotNull(withoutRole);
+            Assert.Equal("HTTP Third Actor", withoutRole.ActorName);
+            Assert.Null(withoutRole.Role);
+
+            using var missingActor = await client.PostAsync(
+                $"{moviePath}/actors/{int.MaxValue}",
+                null,
+                token
+            );
+            Assert.Equal(HttpStatusCode.NotFound, missingActor.StatusCode);
+            using var missingMovie = await client.PostAsync(
+                $"{path}/{int.MaxValue}/actors/{secondActor.Id}",
+                null,
+                token
+            );
+            Assert.Equal(HttpStatusCode.NotFound, missingMovie.StatusCode);
+
+            using var roleUpdate = await client.PutAsJsonAsync(
+                $"{moviePath}/actors/{secondActor.Id}",
+                new MovieActorUpdateDto { Role = "Supporting" },
+                token
+            );
+            Assert.Equal(HttpStatusCode.NoContent, roleUpdate.StatusCode);
+            using var missingRole = await client.PutAsJsonAsync(
+                $"{moviePath}/actors/{int.MaxValue}",
+                new MovieActorUpdateDto { Role = "Lead" },
+                token
+            );
+            Assert.Equal(HttpStatusCode.NotFound, missingRole.StatusCode);
+
+            using var update = await client.PutAsJsonAsync(
+                moviePath,
+                new UpdateMovieDto
+                {
+                    Title = "HTTP Updated Movie",
+                    Year = "2021",
+                    Duration = "110",
+                    GenreIds = [replacementGenre.Id],
+                    ActorIds = [secondActor.Id],
+                    Details = new UpdateMovieDetailsDto
+                    {
+                        Budget = "200",
+                        Synopsis = "Updated",
+                        Language = "Swedish",
+                    },
+                },
+                token
+            );
+            Assert.Equal(HttpStatusCode.NoContent, update.StatusCode);
+            var updated = await client.GetFromJsonAsync<MovieDetailedDto>(
+                $"{moviePath}/details",
+                token
+            );
+            Assert.NotNull(updated);
+            Assert.Equal(
+                ("HTTP Updated Movie", "2021", "110"),
+                (updated.Title, updated.Year, updated.Duration)
+            );
+            Assert.Equal(replacementGenre.Id, Assert.Single(updated.Genres!).Id);
+            Assert.Equal(secondActor.Id, Assert.Single(updated.Actors!).Id);
+            Assert.Equal("Supporting", Assert.Single(updated.MovieActors!).Role);
+            Assert.Equal(
+                ("200", "Updated", "Swedish"),
+                (updated.Details!.Budget, updated.Details.Synopsis, updated.Details.Language)
+            );
+
+            using var removeDetails = await client.PutAsJsonAsync(
+                moviePath,
+                new UpdateMovieDto
+                {
+                    Title = "HTTP Updated Movie",
+                    Year = "2021",
+                    Duration = "110",
+                    GenreIds = [replacementGenre.Id],
+                    ActorIds = [secondActor.Id],
+                },
+                token
+            );
+            Assert.Equal(HttpStatusCode.NoContent, removeDetails.StatusCode);
+            var noDetails = await client.GetFromJsonAsync<MovieDetailedDto>(
+                $"{moviePath}/details",
+                token
+            );
+            Assert.NotNull(noDetails);
+            Assert.Null(noDetails.Details);
+
+            using var delete = await client.DeleteAsync(moviePath, token);
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+            using var missingGet = await client.GetAsync(moviePath, token);
+            Assert.Equal(HttpStatusCode.NotFound, missingGet.StatusCode);
+            using var missingUpdate = await client.PutAsJsonAsync(
+                moviePath,
+                new UpdateMovieDto
+                {
+                    Title = "Missing",
+                    Year = "2020",
+                    Duration = "90",
+                },
+                token
+            );
+            Assert.Equal(HttpStatusCode.NotFound, missingUpdate.StatusCode);
+            using var missingDelete = await client.DeleteAsync(moviePath, token);
+            Assert.Equal(HttpStatusCode.NotFound, missingDelete.StatusCode);
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task MovieReads_RespectIncludeFlagsAndReturnCompleteDetails(int version)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var token = TestContext.Current.CancellationToken;
+        var path = $"/api/v{version}/movies";
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var factory = TestApiFactory.CreateFactory(connectionString);
+            using var client = factory.CreateClient();
+            var options = new DbContextOptionsBuilder<MovieApiContext>()
+                .UseSqlServer(connectionString)
+                .Options;
+            await using var context = new MovieApiContext(options);
+            var genre = new Genre { GenreName = "Include Test Genre" };
+            var actor = new Actor { Name = "Include Test Actor", BirthYear = "1980" };
+            context.Set<Genre>().Add(genre);
+            context.Actors.Add(actor);
+            await context.SaveChangesAsync(token);
+
+            using var createResponse = await client.PostAsJsonAsync(
+                path,
+                new MovieCreateDto
+                {
+                    Title = "Include Test Movie",
+                    Year = "2020",
+                    Duration = "90",
+                    GenreIds = [genre.Id],
+                    Details = new DetailsDto
+                    {
+                        Budget = "100",
+                        Synopsis = "A story",
+                        Language = "English",
+                    },
+                },
+                token
+            );
+            Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+            var created = await createResponse.Content.ReadFromJsonAsync<MovieDto>(token);
+            Assert.NotNull(created);
+            var moviePath = $"{path}/{created.Id}";
+
+            using var reviewResponse = await client.PostAsJsonAsync(
+                $"/api/v{version}/reviews",
+                new ReviewCreateDto
+                {
+                    MovieId = created.Id,
+                    Rating = 5,
+                    ReviewerName = "Reviewer",
+                    Comment = "Excellent",
+                },
+                token
+            );
+            Assert.Equal(HttpStatusCode.Created, reviewResponse.StatusCode);
+
+            using var associationResponse = await client.PostAsJsonAsync(
+                $"{moviePath}/actors",
+                new MovieActorCreateDto { ActorId = actor.Id, Role = "Lead" },
+                token
+            );
+            Assert.Equal(HttpStatusCode.Created, associationResponse.StatusCode);
+
+            using var detailsResponse = await client.GetAsync($"{moviePath}/details", token);
+            Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
+            var details = await detailsResponse.Content.ReadFromJsonAsync<MovieDetailedDto>(token);
+            Assert.NotNull(details);
+            Assert.Equal("Include Test Movie", details.Title);
+            Assert.Equal("A story", details.Details!.Synopsis);
+            Assert.Equal(
+                (5, "Reviewer", "Excellent"),
+                (
+                    Assert.Single(details.Reviews!).Rating,
+                    Assert.Single(details.Reviews).ReviewerName,
+                    Assert.Single(details.Reviews).Comment
+                )
+            );
+            Assert.Equal("Include Test Genre", Assert.Single(details.Genres!).GenreName);
+            Assert.Equal("Include Test Actor", Assert.Single(details.Actors!).Name);
+            Assert.Equal(
+                ("Include Test Actor", "Lead"),
+                (
+                    Assert.Single(details.MovieActors!).ActorName,
+                    Assert.Single(details.MovieActors).Role
+                )
+            );
+
+            using var actorsOnlyResponse = await client.GetAsync(
+                $"{moviePath}?showActors=true",
+                token
+            );
+            Assert.Equal(HttpStatusCode.OK, actorsOnlyResponse.StatusCode);
+            using var actorsOnlyJson = JsonDocument.Parse(
+                await actorsOnlyResponse.Content.ReadAsStringAsync(token)
+            );
+            var actorsOnly = actorsOnlyJson.RootElement;
+            Assert.True(actorsOnly.TryGetProperty("actors", out var actors));
+            Assert.Equal("Include Test Actor", actors[0].GetProperty("name").GetString());
+            Assert.False(actorsOnly.TryGetProperty("movieActors", out _));
+            Assert.False(actorsOnly.TryGetProperty("genres", out _));
+            Assert.False(actorsOnly.TryGetProperty("details", out _));
+            Assert.False(actorsOnly.TryGetProperty("reviews", out _));
+
+            using var otherRelationsResponse = await client.GetAsync(
+                $"{moviePath}?showRoles=true&showGenre=true&showDetails=true&showReviews=true",
+                token
+            );
+            Assert.Equal(HttpStatusCode.OK, otherRelationsResponse.StatusCode);
+            using var otherRelationsJson = JsonDocument.Parse(
+                await otherRelationsResponse.Content.ReadAsStringAsync(token)
+            );
+            var otherRelations = otherRelationsJson.RootElement;
+            Assert.True(otherRelations.TryGetProperty("movieActors", out var movieActors));
+            Assert.Equal("Lead", movieActors[0].GetProperty("role").GetString());
+            Assert.True(otherRelations.TryGetProperty("genres", out var genres));
+            Assert.Equal("Include Test Genre", genres[0].GetProperty("genreName").GetString());
+            Assert.True(otherRelations.TryGetProperty("details", out _));
+            Assert.True(otherRelations.TryGetProperty("reviews", out _));
+            Assert.False(otherRelations.TryGetProperty("actors", out _));
+
+            using var emptyCreateResponse = await client.PostAsJsonAsync(
+                path,
+                new MovieCreateDto
+                {
+                    Title = "Empty Relations Movie",
+                    Year = "2021",
+                    Duration = "80",
+                },
+                token
+            );
+            Assert.Equal(HttpStatusCode.Created, emptyCreateResponse.StatusCode);
+            var emptyMovie = await emptyCreateResponse.Content.ReadFromJsonAsync<MovieDto>(token);
+            Assert.NotNull(emptyMovie);
+
+            using var emptyDetailsResponse = await client.GetAsync(
+                $"{path}/{emptyMovie.Id}/details",
+                token
+            );
+            Assert.Equal(HttpStatusCode.OK, emptyDetailsResponse.StatusCode);
+            using var emptyDetailsJson = JsonDocument.Parse(
+                await emptyDetailsResponse.Content.ReadAsStringAsync(token)
+            );
+            var emptyDetails = emptyDetailsJson.RootElement;
+            Assert.Empty(emptyDetails.GetProperty("genres").EnumerateArray());
+            Assert.Empty(emptyDetails.GetProperty("reviews").EnumerateArray());
+            Assert.Empty(emptyDetails.GetProperty("actors").EnumerateArray());
+            Assert.Empty(emptyDetails.GetProperty("movieActors").EnumerateArray());
+            Assert.False(emptyDetails.TryGetProperty("details", out _));
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
+    private static async Task AssertRelatedIdErrorsAsync(
+        HttpResponseMessage response,
+        CancellationToken token
+    )
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(token);
+        Assert.NotNull(problem);
+        Assert.Equal((int)HttpStatusCode.BadRequest, problem.Status);
+        Assert.Equal(
+            "One or more genre IDs do not exist.",
+            Assert.Single(problem.Errors["GenreIds"])
+        );
+        Assert.Equal(
+            "One or more actor IDs do not exist.",
+            Assert.Single(problem.Errors["ActorIds"])
+        );
+    }
+}

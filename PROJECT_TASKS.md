@@ -62,15 +62,15 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 - [x] Lägg till `MovieServiceContracts` i solutionen.
 - [x] Lägg till `MovieServices` i solutionen.
-- [ ] Lägg till `MoviePresentation` i solutionen.
+- [x] Lägg till `MoviePresentation` i solutionen.
 - [x] Lägg till de projektreferenser som servicekontrakten behöver.
 - [x] Lägg till referenser från `MovieServices` till `MovieCore` och `MovieServiceContracts`.
-- [ ] Lägg till de projektreferenser som `MoviePresentation` behöver.
+- [x] Lägg till de projektreferenser som `MoviePresentation` behöver.
 - [x] Lägg till de referenser `MovieApi` behöver för att koppla ihop implementationerna.
 - [x] Kontrollera att `MovieCore` inte beror på presentation, services eller databasimplementationer.
-- [ ] Flytta controllers från `MovieApi` till `MoviePresentation`.
+- [x] Flytta controllers från `MovieApi` till `MoviePresentation`.
 - [x] Kontrollera att `MovieApi` ansvarar för uppstart, konfiguration och middleware.
-- [ ] Verifiera att hela API:t fungerar efter refaktoreringen.
+- [x] Verifiera att hela API:t fungerar efter refaktoreringen.
 
 ## 2. Repository- och Unit of Work-lager
 
@@ -122,7 +122,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Skapa servicegränssnitt för recensioner.
 - [x] Skapa servicegränssnitt för genrer och eventuella övriga resurser.
 - [x] Skapa `IServiceManager` med serviceegenskaper.
-- [ ] Implementera service för filmer med `IUnitOfWork`.
+- [x] Implementera service för filmer med `IUnitOfWork`.
 - [x] Implementera service för skådespelare med `IUnitOfWork`.
 - [x] Implementera service för recensioner med `IUnitOfWork`.
 - [x] Implementera service för genrer och eventuella övriga resurser.
@@ -136,10 +136,10 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Uppdatera skådespelarcontrollrarna (v1 och v2) att använda `IServiceManager`.
 - [x] Uppdatera recensionscontrollrarna (v1 och v2) att använda `IServiceManager`.
 - [x] Uppdatera genrecontrollrarna (v1 och v2) att använda `IServiceManager`.
-- [ ] Kontrollera att inga controllers använder `DbContext`, repositories, `IUnitOfWork` eller AutoMapper.
+- [x] Kontrollera att inga controllers använder `DbContext`, repositories, `IUnitOfWork` eller AutoMapper.
 - [x] Registrera `IServiceManager` och services i `MovieApi`.
 - [ ] Registrera eventuell AutoMapper-konfiguration i `MovieApi`.
-- [ ] Verifiera befintliga routes och beteenden efter flytten, utom där uppgiften uttryckligen ändrar dem.
+- [x] Verifiera befintliga routes och beteenden efter flytten, utom där uppgiften uttryckligen ändrar dem.
 
 ## 4. Paging och metadata
 
@@ -248,8 +248,8 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 - [x] Säkerställ att filmens include-flaggor styr relationsfälten på ID-endpointen.
 - [x] Utelämna ej begärda relationsfält och returnera `[]` för begärda samlingar utan data.
 - [x] Säkerställ att `GET /api/movies/{id}/details` returnerar alla sina relaterade fält.
-- [ ] Testa include-flaggor och tomma listor.
-- [ ] Testa detaljendpointens relaterade fält.
+- [x] Testa include-flaggor och tomma listor.
+- [x] Testa detaljendpointens relaterade fält.
 
 ### Recensioner
 
@@ -276,7 +276,7 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 
 - [x] Uppdatera README med projektstruktur och beroenderiktning.
 - [ ] Uppdatera README med konfiguration och migrationsflöde.
-- [ ] Uppdatera README med pagingformat och aktuella endpoints.
+- [x] Uppdatera README med pagingformat och aktuella endpoints.
 - [x] Aktivera `GenerateDocumentationFile` i MovieCore, MovieData och MovieApi.
 - [ ] Skriv XML-kommentarer (`summary`, `param`, `returns`, `inheritdoc`) på publika interfaces, modeller, DTO:er och controllers.
 - [ ] Låt Swagger läsa XML-kommentarerna (`IncludeXmlComments`).
@@ -305,7 +305,7 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 - [x] Testa anrop med en version som stöds.
 - [ ] Testa anrop utan version och med en version som inte stöds.
 - [ ] Testa att Swagger/OpenAPI visar rätt endpoints för varje version.
-- [ ] Dokumentera hur klienter anger API-version i README.
+- [x] Dokumentera hur klienter anger API-version i README.
 
 ## Valfria utökningar
 
@@ -315,8 +315,8 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 
 ## Sammanfattning
 
-- Klara tasks: **103**
-- Ej klara tasks: **83**
+- Klara tasks: **114**
+- Ej klara tasks: **72**
 - Totalt: **186**
 
 Uppdatera siffrorna när checklistans status ändras.

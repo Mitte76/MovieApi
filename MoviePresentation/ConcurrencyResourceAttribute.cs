@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using MovieCore.DomainContracts;
 using MovieCore.DTOs.Query;
 
@@ -60,7 +61,11 @@ namespace MovieApi
             }
         }
 
-        private static async Task<bool> MovieActorExistsAsync(IUnitOfWork unitOfWork, int movieId, string? actorIdValue)
+        private static async Task<bool> MovieActorExistsAsync(
+            IUnitOfWork unitOfWork,
+            int movieId,
+            string? actorIdValue
+        )
         {
             if (!int.TryParse(actorIdValue, out var actorId))
             {

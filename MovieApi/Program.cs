@@ -22,7 +22,8 @@ namespace MovieApi
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
             );
 
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddApplicationPart(typeof(MovieApi.Controllers.v1.MoviesController).Assembly);
 
             builder
                 .Services.AddApiVersioning(options =>
