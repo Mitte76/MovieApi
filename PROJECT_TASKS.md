@@ -245,7 +245,7 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ### Recensioner
 
-- [ ] Lägg till `GET /api/movies/{movieId}/reviews`.
+- [x] Lägg till `GET /api/movies/{movieId}/reviews`.
 - [ ] Lägg till `POST /api/movies/{movieId}/reviews` med filmens ID från routen.
 - [x] Bestäm om en recension får flyttas till en annan film vid uppdatering: filmkopplingen ingår inte i uppdateringen.
 - [x] Tillämpa beslutet konsekvent i service och API.
@@ -307,8 +307,8 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ## Sammanfattning
 
-- Klara tasks: **158**
-- Ej klara tasks: **22**
+- Klara tasks: **159**
+- Ej klara tasks: **21**
 - Totalt: **180**
 
 Uppdatera siffrorna när checklistans status ändras.

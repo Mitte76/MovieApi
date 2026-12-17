@@ -21,6 +21,12 @@ namespace MovieCore.DomainContracts
         /// <returns>The requested page of reviews and its metadata.</returns>
         Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging);
 
+        /// <summary>Gets reviews belonging to one movie, ordered by ID.</summary>
+        Task<IEnumerable<Review>> GetForMovieAsync(int movieId);
+
+        /// <summary>Gets a page of reviews belonging to one movie.</summary>
+        Task<PagedResult<Review>> GetForMoviePagedAsync(int movieId, PagingParameters paging);
+
         Task<int> CountForMovieAsync(int movieId);
         Task<IReadOnlyList<int>> GetMovieIdsWithMoreThanAsync(int count);
         Task<IReadOnlyList<Review>> GetExcessForMovieAsync(int movieId, int limit);

@@ -53,6 +53,18 @@ namespace MovieApi.Controllers.v1
                 : Ok(movie);
         }
 
+        /// <summary>Gets the reviews belonging to a movie.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <returns>The reviews, or a not-found response.</returns>
+        [HttpGet("{movieId:int}/reviews")]
+        public async Task<ActionResult<IEnumerable<ReviewDto>>> GetMovieReviews(int movieId)
+        {
+            var reviews = await _serviceManager.Reviews.GetMovieReviewsAsync(movieId);
+            return reviews is null
+                ? Problem(statusCode: StatusCodes.Status404NotFound, title: "Resource not found", detail: "Movie not found.")
+                : Ok(reviews);
+        }
+
         /// <summary>Gets a movie with its related data.</summary>
         /// <param name="id">The movie ID.</param>
         /// <returns>The movie, or a not-found response.</returns>

@@ -14,10 +14,18 @@ namespace MovieData.Repositories
             return await _context.Reviews.AsNoTracking().ToListAsync();
         }
 
-        public async Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging)
-        {
-            IQueryable<Review> query = _context.Reviews.AsNoTracking();
+        public Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging) =>
+            GetPageAsync(_context.Reviews.AsNoTracking(), paging);
 
+        public async Task<IEnumerable<Review>> GetForMovieAsync(int movieId) =>
+            await _context.Reviews.AsNoTracking().Where(review => review.MovieId == movieId)
+                .OrderBy(review => review.Id).ToListAsync();
+
+        public Task<PagedResult<Review>> GetForMoviePagedAsync(int movieId, PagingParameters paging) =>
+            GetPageAsync(_context.Reviews.AsNoTracking().Where(review => review.MovieId == movieId), paging);
+
+        private static async Task<PagedResult<Review>> GetPageAsync(IQueryable<Review> query, PagingParameters paging)
+        {
             var totalItems = await query.CountAsync();
             var offset = ((long)paging.Page - 1) * paging.PageSize;
 

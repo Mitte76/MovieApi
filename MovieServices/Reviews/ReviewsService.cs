@@ -108,15 +108,31 @@ namespace MovieServices.Reviews
             return reviews.Select(review => DtoMapper.ReviewToDto(review)).ToList();
         }
 
+        /// <inheritdoc />
+        public async Task<IEnumerable<ReviewDto>?> GetMovieReviewsAsync(int movieId)
+        {
+            if (!await _unitOfWork.Movies.AnyAsync(movieId)) return null;
+            var reviews = await _unitOfWork.Reviews.GetForMovieAsync(movieId);
+            return reviews.Select(DtoMapper.ReviewToDto).ToList();
+        }
+
+        /// <inheritdoc />
+        public async Task<PagedResult<ReviewDto>?> GetMovieReviewsPagedAsync(int movieId, PagingParameters paging)
+        {
+            if (!await _unitOfWork.Movies.AnyAsync(movieId)) return null;
+            return MapPage(await _unitOfWork.Reviews.GetForMoviePagedAsync(movieId, paging));
+        }
+
         /// <summary>
         /// Gets a page of reviews.
         /// </summary>
         /// <param name="paging">The requested page and page size.</param>
         /// <returns>The reviews and paging metadata.</returns>
-        public async Task<PagedResult<ReviewDto>> GetReviewsPagedAsync(PagingParameters paging)
-        {
-            PagedResult<Review> paged = await _unitOfWork.Reviews.GetAllPagedAsync(paging);
+        public async Task<PagedResult<ReviewDto>> GetReviewsPagedAsync(PagingParameters paging) =>
+            MapPage(await _unitOfWork.Reviews.GetAllPagedAsync(paging));
 
+        private static PagedResult<ReviewDto> MapPage(PagedResult<Review> paged)
+        {
             return new PagedResult<ReviewDto>()
             {
                 TotalItems = paged.TotalItems,

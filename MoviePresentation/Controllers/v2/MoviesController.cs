@@ -55,6 +55,19 @@ namespace MovieApi.Controllers.v2
                 : Ok(movie);
         }
 
+        /// <summary>Gets a page of reviews belonging to a movie.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="paging">The requested page and page size.</param>
+        /// <returns>The reviews and paging metadata, or a not-found response.</returns>
+        [HttpGet("{movieId:int}/reviews")]
+        public async Task<ActionResult<PagedResult<ReviewDto>>> GetMovieReviews(int movieId, [FromQuery] PagingParameters paging)
+        {
+            var reviews = await _serviceManager.Reviews.GetMovieReviewsPagedAsync(movieId, paging);
+            return reviews is null
+                ? Problem(statusCode: StatusCodes.Status404NotFound, title: "Resource not found", detail: "Movie not found.")
+                : Ok(reviews);
+        }
+
         /// <summary>Gets a movie with its related data.</summary>
         /// <param name="id">The movie ID.</param>
         /// <returns>The movie, or a not-found response.</returns>

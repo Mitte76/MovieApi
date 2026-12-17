@@ -24,6 +24,12 @@ namespace MovieServiceContracts.Reviews
         /// <returns>The reviews and paging metadata.</returns>
         Task<PagedResult<ReviewDto>> GetReviewsPagedAsync(PagingParameters paging);
 
+        /// <summary>Gets a movie's reviews, or null if the movie does not exist.</summary>
+        Task<IEnumerable<ReviewDto>?> GetMovieReviewsAsync(int movieId);
+
+        /// <summary>Gets a page of a movie's reviews, or null if the movie does not exist.</summary>
+        Task<PagedResult<ReviewDto>?> GetMovieReviewsPagedAsync(int movieId, PagingParameters paging);
+
         /// <summary>
         /// Gets a review by ID.
         /// </summary>

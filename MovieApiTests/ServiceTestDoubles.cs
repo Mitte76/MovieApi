@@ -19,12 +19,14 @@ internal sealed class ServiceTestUnitOfWork : IUnitOfWork
 
     public Task<IMovieReviewTransaction> BeginMovieReviewTransactionAsync(int movieId) =>
         Task.FromResult<IMovieReviewTransaction>(new TestTransaction());
+
     public Task<IDocumentaryTransaction> BeginDocumentaryTransactionAsync() =>
         Task.FromResult<IDocumentaryTransaction>(new TestTransaction());
 
     private sealed class TestTransaction : IMovieReviewTransaction, IDocumentaryTransaction
     {
         public Task CommitAsync() => Task.CompletedTask;
+
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
@@ -101,8 +103,16 @@ internal sealed class TestMovieRepository : IMovieRepository
         Exists.HasValue ? Task.FromResult(Exists.Value) : throw new NotSupportedException();
 
     public Task<bool> AnyWithTitleAsync(string title, int? excludeMovieId = null) =>
-        Task.FromResult(Items.Any(movie => movie.Id != excludeMovieId
-            && string.Equals(movie.Title.Trim(' '), title.Trim(' '), StringComparison.OrdinalIgnoreCase)));
+        Task.FromResult(
+            Items.Any(movie =>
+                movie.Id != excludeMovieId
+                && string.Equals(
+                    movie.Title.Trim(' '),
+                    title.Trim(' '),
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+        );
 
     public void Update(Movie movie) => throw new NotSupportedException();
 
@@ -177,11 +187,54 @@ internal sealed class TestReviewRepository : IReviewRepository
 
     public Task<IEnumerable<Review>> GetAllAsync() => Task.FromResult<IEnumerable<Review>>(Items);
 
-    public Task<int> CountForMovieAsync(int movieId) => Task.FromResult(Items.Count(review => review.MovieId == movieId));
+    public Task<IEnumerable<Review>> GetForMovieAsync(int movieId) =>
+        Task.FromResult<IEnumerable<Review>>(
+            Items.Where(review => review.MovieId == movieId).OrderBy(review => review.Id).ToList()
+        );
+
+    public Task<PagedResult<Review>> GetForMoviePagedAsync(int movieId, PagingParameters paging)
+    {
+        var items = Items
+            .Where(review => review.MovieId == movieId)
+            .OrderBy(review => review.Id)
+            .ToList();
+        var offset = ((long)paging.Page - 1) * paging.PageSize;
+        return Task.FromResult(
+            new PagedResult<Review>
+            {
+                Items =
+                    offset >= items.Count
+                        ? []
+                        : items.Skip((int)offset).Take(paging.PageSize).ToList(),
+                TotalItems = items.Count,
+                CurrentPage = paging.Page,
+                PageSize = paging.PageSize,
+                TotalPages =
+                    items.Count / paging.PageSize + (items.Count % paging.PageSize == 0 ? 0 : 1),
+            }
+        );
+    }
+
+    public Task<int> CountForMovieAsync(int movieId) =>
+        Task.FromResult(Items.Count(review => review.MovieId == movieId));
+
     public Task<IReadOnlyList<int>> GetMovieIdsWithMoreThanAsync(int count) =>
-        Task.FromResult<IReadOnlyList<int>>(Items.GroupBy(review => review.MovieId).Where(group => group.Count() > count).Select(group => group.Key).ToList());
+        Task.FromResult<IReadOnlyList<int>>(
+            Items
+                .GroupBy(review => review.MovieId)
+                .Where(group => group.Count() > count)
+                .Select(group => group.Key)
+                .ToList()
+        );
+
     public Task<IReadOnlyList<Review>> GetExcessForMovieAsync(int movieId, int limit) =>
-        Task.FromResult<IReadOnlyList<Review>>(Items.Where(review => review.MovieId == movieId).OrderByDescending(review => review.Id).Skip(limit).ToList());
+        Task.FromResult<IReadOnlyList<Review>>(
+            Items
+                .Where(review => review.MovieId == movieId)
+                .OrderByDescending(review => review.Id)
+                .Skip(limit)
+                .ToList()
+        );
 
     public Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging)
     {
@@ -246,9 +299,13 @@ internal sealed class TestGenreRepository : IGenreRepository
     public void Remove(Genre genre) => Removed = genre;
 
     public Task<bool> HasMoviesExceedingDocumentaryLimitsAsync(int genreId) =>
-        Task.FromResult(Single?.Id == genreId && Single.Movies.Any(movie =>
-            movie.MovieActors.Count > DocumentaryRules.MaximumActors
-            || movie.Details?.BudgetMax > DocumentaryRules.MaximumBudget));
+        Task.FromResult(
+            Single?.Id == genreId
+                && Single.Movies.Any(movie =>
+                    movie.MovieActors.Count > DocumentaryRules.MaximumActors
+                    || movie.Details?.BudgetMax > DocumentaryRules.MaximumBudget
+                )
+        );
 
     public Task<bool> AnyWithNameAsync(string genreName, int? excludeGenreId = null) =>
         Task.FromResult(

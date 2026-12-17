@@ -74,6 +74,7 @@ En film med genren `Documentary` får ha högst 10 olika skådespelare och en bu
 | GET | `/api/movies` | Lista filmer; stödjer filtrering och valbar inläsning. |
 | GET | `/api/movies/{id}` | Hämta en film; stödjer valbar inläsning. |
 | GET | `/api/movies/{id}/details` | Hämta filmen med alla relaterade fält. Returnerar 404 om filmen saknas; `details` är null om filmen saknar detaljer. |
+| GET | `/api/movies/{movieId}/reviews` | Hämta filmens recensioner; 404 om filmen saknas. |
 | POST | `/api/movies` | Skapa en film. |
 | PUT | `/api/movies/{id}` | Uppdatera en film. |
 | PATCH | `/api/movies/{id}` | Uppdatera enskilda film- och detaljfält med JSON Patch. |
@@ -97,6 +98,8 @@ Tillåtna sökvägar är `/title`, `/releaseDate`, `/duration`, `/details` samt 
 Filmlistan kan även filtreras med `genre`, `year` och `actor`. `year` matchar premiärdatumets fyrsiffriga år. Genre och skådespelare jämförs med hela värdet; jämförelsens skiftlägeskänslighet beror på databasens kollation.
 
 `GET /api/v2/movies` returnerar ett objekt med `items`, `totalItems`, `currentPage`, `pageSize` och `totalPages`. Använd exempelvis `?page=2&pageSize=10`. Standard är sida 1 och 10 filmer per sida; `pageSize` begränsas till 1–100 och `page` till minst 1. Antalet räknas efter filtrering, och en sida utanför resultatet har en tom `items`-lista. `GET /api/v1/movies` returnerar en vanlig lista utan paging. Samma versionsskillnad gäller skådespelar-, recensions- och genrelistorna: v1 returnerar en lista och v2 returnerar paginerat resultat.
+
+Även filmens recensionslista följer denna versionsskillnad: v1 returnerar en lista och v2 ett paginerat resultat. En film utan recensioner ger en tom lista; en film som inte finns ger `404 ProblemDetails`.
 
 ```http
 GET /api/movies?showRoles=true&genre=Crime&year=1992&actor=Harvey%20Keitel
