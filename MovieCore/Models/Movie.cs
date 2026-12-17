@@ -6,9 +6,7 @@ namespace MovieCore.Models
     {
         public int Id { get; set; }
 
-        [Required]
-        [RegularExpression(@"^\d{4}$", ErrorMessage = "Year must contain exactly four digits.")]
-        public string Year { get; set; } = string.Empty;
+        public DateOnly ReleaseDate { get; set; }
 
         [Required]
         [StringLength(20)]

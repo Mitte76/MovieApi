@@ -71,7 +71,7 @@ public class ConcurrencyHttpTests
         uow.ActorRepository.Exists = exists;
         uow.GenreRepository.Single = new Genre { Id = 3, GenreName = "Original" };
         uow.GenreRepository.ExistsAfterConflict = exists;
-        uow.MovieRepository.Single = new Movie { Id = 3, Title = "Original", Year = "2020", Duration = "90" };
+        uow.MovieRepository.Single = new Movie { Id = 3, Title = "Original", ReleaseDate = new DateOnly(2020, 1, 1), Duration = "90" };
         uow.MovieRepository.Exists = resource == "reviews" || exists;
         uow.ReviewRepository.Single = new Review { Id = 3, MovieId = 3, Rating = 3, ReviewerName = "Name", Comment = "Text" };
         uow.ReviewRepository.Exists = exists;
@@ -96,8 +96,8 @@ public class ConcurrencyHttpTests
                 {
                     "actors" => await client.PutAsJsonAsync(path, new ActorUpdateDto { Name = "Updated", BirthYear = "1981" }, token),
                     "genres" => await client.PutAsJsonAsync(path, new GenreCreateDto { GenreName = "Updated" }, token),
-                    "movies" => await client.PutAsJsonAsync(path, new UpdateMovieDto { Title = "Updated", Year = "2021", Duration = "100" }, token),
-                    "reviews" => await client.PutAsJsonAsync(path, new ReviewUpdateDto { MovieId = 3, Rating = 4, ReviewerName = "Name", Comment = "Updated" }, token),
+                    "movies" => await client.PutAsJsonAsync(path, new UpdateMovieDto { Title = "Updated", ReleaseDate = new DateOnly(2021, 1, 1), Duration = "100" }, token),
+                    "reviews" => await client.PutAsJsonAsync(path, new ReviewUpdateDto { Rating = 4, ReviewerName = "Name", Comment = "Updated" }, token),
                     _ => throw new InvalidOperationException("Unknown resource."),
                 };
                 Assert.Equal(exists ? HttpStatusCode.Conflict : HttpStatusCode.NotFound, update.StatusCode);

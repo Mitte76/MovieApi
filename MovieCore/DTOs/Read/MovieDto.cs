@@ -5,7 +5,7 @@ namespace MovieCore.DTOs.Read
     public class MovieDto
     {
         public int Id { get; set; }
-        public string Year { get; set; } = string.Empty;
+        public DateOnly ReleaseDate { get; set; }
         public string Duration { get; set; } = string.Empty;
 
         [Required]

@@ -29,11 +29,20 @@ namespace MovieApiTests
                     .Select(number => new Movie
                     {
                         Title = $"Paging test {number}",
-                        Year = "9876",
+                        ReleaseDate = number switch
+                        {
+                            1 => new DateOnly(9876, 1, 1),
+                            2 => new DateOnly(9876, 6, 15),
+                            _ => new DateOnly(9876, 12, 31),
+                        },
                         Duration = "90min",
                     })
                     .ToList();
                 context.Movies.AddRange(movies);
+                context.Movies.AddRange(
+                    new Movie { Title = "Previous year", ReleaseDate = new DateOnly(9875, 12, 31), Duration = "90min" },
+                    new Movie { Title = "Next year", ReleaseDate = new DateOnly(9877, 1, 1), Duration = "90min" }
+                );
                 await context.SaveChangesAsync(cancellationToken);
 
                 var page = await client.GetFromJsonAsync<PagedResult<MovieDetailedDto>>(
@@ -66,6 +75,8 @@ namespace MovieApiTests
                 Assert.Equal(10, defaults.PageSize);
                 Assert.Equal(1, defaults.TotalPages);
                 Assert.Equal(3, defaults.Items.Count);
+                Assert.Equal(movies.Select(movie => movie.Id).Order(), defaults.Items.Select(movie => movie.Id).Order());
+                Assert.Equal(movies.Select(movie => movie.ReleaseDate).Order(), defaults.Items.Select(movie => movie.ReleaseDate).Order());
 
                 var limits = await client.GetFromJsonAsync<PagedResult<MovieDetailedDto>>(
                     "/api/v2/movies?year=9876&page=0&pageSize=101",
@@ -77,7 +88,7 @@ namespace MovieApiTests
                 Assert.Equal(3, limits.Items.Count);
 
                 var empty = await client.GetFromJsonAsync<PagedResult<MovieDetailedDto>>(
-                    "/api/v2/movies?year=9875",
+                    "/api/v2/movies?year=9874",
                     cancellationToken
                 );
                 Assert.NotNull(empty);
@@ -91,6 +102,7 @@ namespace MovieApiTests
                 );
                 Assert.NotNull(v1Movies);
                 Assert.Equal(movies.Select(movie => movie.Id).Order(), v1Movies.Select(movie => movie.Id).Order());
+                Assert.Equal(movies.Select(movie => movie.ReleaseDate).Order(), v1Movies.Select(movie => movie.ReleaseDate).Order());
             }
             finally
             {

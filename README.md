@@ -39,17 +39,21 @@ Kör från projektets rotmapp:
 
 ```powershell
 dotnet restore MovieApi\MovieApi.csproj
-dotnet ef database update --project MovieApi\MovieApi.csproj --startup-project MovieApi\MovieApi.csproj
+dotnet ef database update --project MovieData\MovieData.csproj --startup-project MovieApi\MovieApi.csproj
 dotnet run --project MovieApi\MovieApi.csproj --launch-profile https
 ```
 
 Migrationer körs **inte** automatiskt vid appstart. Appen kör däremot seedning vid uppstart, så databasen behöver vara uppdaterad innan appen startas. Seedningen innehåller exempel på filmer, detaljer, recensioner, skådespelare, genrer och roller.
 
+Migrationen `ReplaceMovieYearWithReleaseDate` kräver en databas utan filmer: ett år räcker inte för att avgöra det riktiga premiärdatumet. Säkerhetskopiera befintliga data och hantera dem separat innan en befintlig databas uppdateras; migrationen avbryts om filmer finns. Även återställning av migrationen kräver en databas utan filmer för att undvika att datum går förlorade. För en ny tom utvecklingsdatabas skapas filmexemplen med sina premiärdatum av seedningen vid appstart.
+
 Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. Alla API-anrop anger versionen i URL:en, till exempel `/api/v1/movies` eller `/api/v2/movies`; v1 är standardversionen i versionskonfigurationen, men URL-routen kräver ett versionssegment. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
 
 ## Datamodell
 
-En film har valfria detaljer, flera recensioner och kan tillhöra flera genrer. Filmer och skådespelare kopplas via `MovieActor`, som har en sammansatt nyckel av filmens och skådespelarens ID samt ett valfritt rollnamn. Det innebär att en skådespelare kan ha en koppling per film.
+En film har ett obligatoriskt premiärdatum (`releaseDate`, format `YYYY-MM-DD`), valfria detaljer, flera recensioner och kan tillhöra flera genrer. Premiärdatumet är den tidigaste premiären oavsett land och typ. Filmer och skådespelare kopplas via `MovieActor`, som har en sammansatt nyckel av filmens och skådespelarens ID samt ett valfritt rollnamn. Det innebär att en skådespelare kan ha en koppling per film.
+
+För både v1 och v2 har `releaseDate` ersatt `year` i filmers request- och responseobjekt. Klienter måste skicka det fullständiga datumet vid POST och PUT.
 
 ## Endpoints
 
@@ -66,7 +70,7 @@ En film har valfria detaljer, flera recensioner och kan tillhöra flera genrer. 
 
 På list- och ID-anropen kan `showDetails`, `showReviews`, `showActors`, `showRoles`, `showGenre` eller `showAll` sättas till `true`. `showActors` styr `actors` (skådespelarlistan) och `showRoles` styr `movieActors`, som innehåller rollnamn. Fält för relationer som inte begärts utelämnas. Begärda samlingar returneras som tomma listor när filmen saknar sådana relationer; `details` är null när inga detaljer finns.
 
-Filmlistan kan även filtreras med `genre`, `year` och `actor`. Dessa jämförs med hela värdet; jämförelsens skiftlägeskänslighet beror på databasens kollation.
+Filmlistan kan även filtreras med `genre`, `year` och `actor`. `year` matchar premiärdatumets fyrsiffriga år. Genre och skådespelare jämförs med hela värdet; jämförelsens skiftlägeskänslighet beror på databasens kollation.
 
 `GET /api/v2/movies` returnerar ett objekt med `items`, `totalItems`, `currentPage`, `pageSize` och `totalPages`. Använd exempelvis `?page=2&pageSize=10`. Standard är sida 1 och 10 filmer per sida; `pageSize` begränsas till 1–100 och `page` till minst 1. Antalet räknas efter filtrering, och en sida utanför resultatet har en tom `items`-lista. `GET /api/v1/movies` returnerar en vanlig lista utan paging. Samma versionsskillnad gäller skådespelar-, recensions- och genrelistorna: v1 returnerar en lista och v2 returnerar paginerat resultat.
 
@@ -169,6 +173,10 @@ Content-Type: application/json
 ```
 
 Betyg måste vara mellan 1 och 5. Skapande returnerar normalt `201 Created`, uppdatering och borttagning `204 No Content`, ogiltig indata `400 Bad Request` och saknade resurser `404 Not Found`.
+
+En film får ha högst 10 recensioner, eller 5 när det gått mer än 20 år sedan premiärdatumet. Åldern jämförs med dagens datum i UTC; på själva 20-årsdagen gäller fortfarande gränsen 10. Gränsen gäller både separata recensioner och recensioner som skickas med när en film skapas. Försök att överskrida gränsen ger `400 ValidationProblemDetails`. Vid PUT uppdateras betyg, recensent och kommentar; filmkopplingen ingår inte i uppdateringen. Ett eventuellt extra `movieId` i JSON ignoreras och ändrar inte kopplingen.
+
+Medan API:t körs kontrollerar en bakgrundstjänst antalet var tionde minut. Den tar permanent bort överskjutande recensioner och behåller de fem nyaste för filmer som passerat 20-årsdagen. Recensioner saknar skapandetid och sorteras därför efter sina databas-ID:n; högst ID räknas som nyast. Om premiärdatumet ändras så att en film blir äldre än 20 år omfattas den också av nästa kontroll. Fram till kontrollen kan befintliga överskjutande recensioner finnas kvar, men nya recensioner nekas. Ingen kontroll sker när API:t är avstängt; första kontrollen sker tio minuter efter uppstart.
 
 ## Uppgiftsstatus
 

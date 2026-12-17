@@ -25,7 +25,7 @@ namespace MovieApiTests
                     .Options;
                 await using var context = new MovieApiContext(options);
 
-                var movie = new Movie { Title = "Paging movie", Year = "2020", Duration = "90min" };
+                var movie = new Movie { Title = "Paging movie", ReleaseDate = new DateOnly(2020, 1, 1), Duration = "90min" };
                 var reviews = Enumerable.Range(1, 3).Select(number => new Review
                 {
                     Movie = movie,

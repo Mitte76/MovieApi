@@ -7,6 +7,7 @@ using MovieCore.Models;
 using MovieServiceContracts.Movies;
 using MovieServiceContracts.Results;
 using MovieServices.Mapping;
+using MovieServices.Reviews;
 
 namespace MovieServices.Movies
 {
@@ -23,6 +24,15 @@ namespace MovieServices.Movies
             var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
 
             var errors = new List<ServiceError>();
+            var reviewLimit = ReviewLimit.ForMovie(dtoMovie.ReleaseDate, ReviewLimit.Today(TimeProvider.System));
+            if (dtoMovie.Reviews.Count > reviewLimit)
+            {
+                errors.Add(new ServiceError(
+                    ServiceErrorType.Validation,
+                    $"A movie may have at most {reviewLimit} reviews.",
+                    nameof(dtoMovie.Reviews)
+                ));
+            }
             if (genres.Count != genreIds.Length)
             {
                 errors.Add(
@@ -52,7 +62,7 @@ namespace MovieServices.Movies
 
             var movie = new Movie
             {
-                Year = dtoMovie.Year,
+                ReleaseDate = dtoMovie.ReleaseDate,
                 Duration = dtoMovie.Duration,
                 Title = dtoMovie.Title,
                 Genres = genres,
@@ -251,7 +261,7 @@ namespace MovieServices.Movies
             }
 
             movie.Title = dto.Title;
-            movie.Year = dto.Year;
+            movie.ReleaseDate = dto.ReleaseDate;
             movie.Duration = dto.Duration;
             movie.Genres = genres;
 

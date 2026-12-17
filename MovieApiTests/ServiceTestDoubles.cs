@@ -17,6 +17,15 @@ internal sealed class ServiceTestUnitOfWork : IUnitOfWork
     public int SaveCount { get; private set; }
     public Exception? SaveException { get; set; }
 
+    public Task<IMovieReviewTransaction> BeginMovieReviewTransactionAsync(int movieId) =>
+        Task.FromResult<IMovieReviewTransaction>(new TestTransaction());
+
+    private sealed class TestTransaction : IMovieReviewTransaction
+    {
+        public Task CommitAsync() => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
     public Task CompleteAsync()
     {
         SaveCount++;
@@ -161,6 +170,12 @@ internal sealed class TestReviewRepository : IReviewRepository
     public PagingParameters? Paging { get; private set; }
 
     public Task<IEnumerable<Review>> GetAllAsync() => Task.FromResult<IEnumerable<Review>>(Items);
+
+    public Task<int> CountForMovieAsync(int movieId) => Task.FromResult(Items.Count(review => review.MovieId == movieId));
+    public Task<IReadOnlyList<int>> GetMovieIdsWithMoreThanAsync(int count) =>
+        Task.FromResult<IReadOnlyList<int>>(Items.GroupBy(review => review.MovieId).Where(group => group.Count() > count).Select(group => group.Key).ToList());
+    public Task<IReadOnlyList<Review>> GetExcessForMovieAsync(int movieId, int limit) =>
+        Task.FromResult<IReadOnlyList<Review>>(Items.Where(review => review.MovieId == movieId).OrderByDescending(review => review.Id).Skip(limit).ToList());
 
     public Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging)
     {

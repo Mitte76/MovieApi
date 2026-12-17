@@ -44,7 +44,7 @@ namespace MovieApi.Controllers.v1
 
         /// <summary>Updates a review.</summary>
         /// <param name="id">The review ID.</param>
-        /// <param name="dto">The updated review data, including its movie ID.</param>
+        /// <param name="dto">The updated review data.</param>
         /// <returns>No content, a not-found response, or a validation error.</returns>
         [HttpPut("{id}")]
         [ConcurrencyResource(ConcurrencyResource.Review)]
@@ -81,6 +81,12 @@ namespace MovieApi.Controllers.v1
             if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } error)
             {
                 return Problem(statusCode: 404, title: "Resource not found", detail: error.Message);
+            }
+
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.Validation } validationError)
+            {
+                ModelState.AddModelError(validationError.PropertyName!, validationError.Message);
+                return ValidationProblem(ModelState);
             }
 
             throw new InvalidOperationException("Unexpected result when creating review.");

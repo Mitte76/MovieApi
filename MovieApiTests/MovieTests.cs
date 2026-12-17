@@ -29,7 +29,7 @@ namespace MovieApiTests
                 var movie = new Movie
                 {
                     Title = "Testfilm",
-                    Year = "2020",
+                    ReleaseDate = new DateOnly(2020, 1, 1),
                     Duration = "90min",
                 };
 
@@ -39,7 +39,7 @@ namespace MovieApiTests
                 var update = new UpdateMovieDto
                 {
                     Title = "Uppdaterad testfilm",
-                    Year = "2021",
+                    ReleaseDate = new DateOnly(2021, 1, 1),
                     Duration = "100min",
                 };
 
@@ -58,7 +58,7 @@ namespace MovieApiTests
 
                 Assert.NotNull(savedMovie);
                 Assert.Equal("Uppdaterad testfilm", savedMovie.Title);
-                Assert.Equal("2021", savedMovie.Year);
+                Assert.Equal(new DateOnly(2021, 1, 1), savedMovie.ReleaseDate);
                 Assert.Equal("100min", savedMovie.Duration);
             }
             finally

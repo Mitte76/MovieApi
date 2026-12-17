@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MovieCore.DTOs.Update
 {
@@ -8,9 +9,8 @@ namespace MovieCore.DTOs.Update
         [StringLength(200)]
         public string Title { get; set; } = string.Empty;
 
-        [Required]
-        [RegularExpression(@"^\d{4}$", ErrorMessage = "Year must contain exactly four digits.")]
-        public string Year { get; set; } = string.Empty;
+        [JsonRequired]
+        public DateOnly ReleaseDate { get; set; }
 
         [Required]
         [StringLength(20)]

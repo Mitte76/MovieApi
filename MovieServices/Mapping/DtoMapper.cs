@@ -18,7 +18,7 @@ namespace MovieServices.Mapping
             return new MovieDto
             {
                 Id = movie.Id,
-                Year = movie.Year,
+                ReleaseDate = movie.ReleaseDate,
                 Duration = movie.Duration,
                 Title = movie.Title,
                 Genres = movie.Genres.Select(GenreToDto).ToList(),
@@ -47,7 +47,7 @@ namespace MovieServices.Mapping
             return new MovieDetailedDto
             {
                 Id = movie.Id,
-                Year = movie.Year,
+                ReleaseDate = movie.ReleaseDate,
                 Duration = movie.Duration,
                 Title = movie.Title,
                 Genres = includeGenres ? movie.Genres.Select(GenreToDto).ToList() : null,

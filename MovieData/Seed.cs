@@ -7,7 +7,7 @@ namespace MovieData
     {
         public static async Task SeedAsync(MovieApiContext context)
         {
-            var genreNames = new[] { "Crime", "Thriller", "Comedy", "Satire" };
+            var genreNames = new[] { "Crime", "Thriller", "Comedy", "Satire", "Documentary" };
             var genres = await context.Set<Genre>().ToListAsync();
 
             foreach (var genreName in genreNames)
@@ -156,7 +156,7 @@ namespace MovieData
                 new Movie
                 {
                     Title = "De hänsynslösa (Reservoir Dogs)",
-                    Year = "1992",
+                    ReleaseDate = new DateOnly(1992, 1, 21),
                     Duration = "99min",
                     Details = new MovieDetails
                     {
@@ -188,7 +188,7 @@ namespace MovieData
                 new Movie
                 {
                     Title = "Monty Python's Life of Brian",
-                    Year = "1979 ",
+                    ReleaseDate = new DateOnly(1979, 8, 17),
                     Duration = "94 min",
                     Details = new MovieDetails
                     {
@@ -222,7 +222,7 @@ namespace MovieData
                 new Movie
                 {
                     Title = "Django Unchained",
-                    Year = "2012",
+                    ReleaseDate = new DateOnly(2012, 12, 11),
                     Duration = "165min",
                     Details = new MovieDetails
                     {

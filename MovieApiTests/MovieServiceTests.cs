@@ -18,7 +18,7 @@ public class MovieServiceTests
         var dto = new MovieCreateDto
         {
             Title = "Film",
-            Year = "2020",
+            ReleaseDate = new DateOnly(2020, 1, 1),
             Duration = "90",
             GenreIds = [2, 2],
             ActorIds = [3, 3],
@@ -33,7 +33,8 @@ public class MovieServiceTests
         Assert.Equal(new[] { 3 }, uow.ActorRepository.RequestedIds);
         Assert.NotNull(uow.MovieRepository.Added);
         var added = uow.MovieRepository.Added;
-        Assert.Equal(("Film", "2020", "90"), (added.Title, added.Year, added.Duration));
+        Assert.Equal(("Film", new DateOnly(2020, 1, 1), "90"), (added.Title, added.ReleaseDate, added.Duration));
+        Assert.Equal(new DateOnly(2020, 1, 1), result.Value!.ReleaseDate);
         Assert.Equal(2, Assert.Single(added.Genres).Id);
         Assert.Equal(3, Assert.Single(added.MovieActors).ActorId);
         Assert.Equal("Alex", Assert.Single(added.Reviews).ReviewerName);
@@ -71,7 +72,7 @@ public class MovieServiceTests
         {
             Id = 7,
             Title = "Old",
-            Year = "1990",
+            ReleaseDate = new DateOnly(1990, 1, 1),
             Duration = "80",
             Genres = [new Genre { Id = 1, GenreName = "Old genre" }],
             MovieActors = [previousAssociation, retainedAssociation],
@@ -84,7 +85,7 @@ public class MovieServiceTests
         var dto = new UpdateMovieDto
         {
             Title = "New",
-            Year = "2025",
+            ReleaseDate = new DateOnly(2025, 1, 1),
             Duration = "100",
             GenreIds = [5],
             ActorIds = [3, 4],
@@ -96,7 +97,7 @@ public class MovieServiceTests
         Assert.True(result.IsSuccess);
         Assert.True(result.Value);
         Assert.Equal(7, uow.MovieRepository.RequestedUpdateId);
-        Assert.Equal(("New", "2025", "100"), (movie.Title, movie.Year, movie.Duration));
+        Assert.Equal(("New", new DateOnly(2025, 1, 1), "100"), (movie.Title, movie.ReleaseDate, movie.Duration));
         Assert.Equal(5, Assert.Single(movie.Genres).Id);
         Assert.Same(previousAssociation, Assert.Single(uow.MovieRepository.RemovedMovieActors));
         Assert.Contains(movie.MovieActors, association => association.ActorId == 4);

@@ -25,7 +25,9 @@ namespace MovieServices.Reviews
         /// <returns>The created review, or a not-found error if its movie does not exist.</returns>
         public async Task<ServiceResult<ReviewDto>> CreateReviewAsync(ReviewCreateDto dto)
         {
-            if (!await _unitOfWork.Movies.AnyAsync(dto.MovieId))
+            await using var transaction = await _unitOfWork.BeginMovieReviewTransactionAsync(dto.MovieId);
+            var movie = await _unitOfWork.Movies.GetSingleAsync(dto.MovieId, new MovieIncludeOptions(), false);
+            if (movie is null)
             {
                 return ServiceResult<ReviewDto>.Failure(
                     new ServiceError(
@@ -33,6 +35,16 @@ namespace MovieServices.Reviews
                         $"Ingen film hittades med id {dto.MovieId}."
                     )
                 );
+            }
+
+            var limit = ReviewLimit.ForMovie(movie.ReleaseDate, ReviewLimit.Today(TimeProvider.System));
+            if (await _unitOfWork.Reviews.CountForMovieAsync(dto.MovieId) >= limit)
+            {
+                return ServiceResult<ReviewDto>.Failure(new ServiceError(
+                    ServiceErrorType.Validation,
+                    $"A movie may have at most {limit} reviews.",
+                    nameof(dto.MovieId)
+                ));
             }
 
             Review review = new Review()
@@ -45,6 +57,7 @@ namespace MovieServices.Reviews
 
             _unitOfWork.Reviews.Add(review);
             await _unitOfWork.CompleteAsync();
+            await transaction.CommitAsync();
             return ServiceResult<ReviewDto>.Success(DtoMapper.ReviewToDto(review));
         }
 
@@ -119,7 +132,7 @@ namespace MovieServices.Reviews
         /// </summary>
         /// <param name="id">The review ID.</param>
         /// <param name="dto">The updated review data.</param>
-        /// <returns>Whether the update succeeded, or a not-found error if the review or its movie does not exist.</returns>
+        /// <returns>Whether the update succeeded, or a not-found error if the review does not exist.</returns>
         public async Task<ServiceResult<bool>> UpdateReviewAsync(int id, ReviewUpdateDto dto)
         {
             Review? review = await _unitOfWork.Reviews.GetAsync(id, true);
@@ -131,17 +144,6 @@ namespace MovieServices.Reviews
                 );
             }
 
-            if (!await _unitOfWork.Movies.AnyAsync(dto.MovieId))
-            {
-                return ServiceResult<bool>.Failure(
-                    new ServiceError(
-                        ServiceErrorType.NotFound,
-                        $"Ingen film hittades med id {dto.MovieId}."
-                    )
-                );
-            }
-
-            review.MovieId = dto.MovieId;
             review.Rating = dto.Rating;
             review.ReviewerName = dto.ReviewerName;
             review.Comment = dto.Comment;

@@ -162,35 +162,27 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 
 ## 5. Genrekrav och filmdata
 
-Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre tas bort ska filmerna finnas kvar. Testa detta beteende. Angivna genre-ID:n ska fortfarande vara giltiga.
-
-Följande punkter om en ny en-till-många-relation och obligatorisk genre är ursprungliga krav från PDF:en, men ingår inte i den beslutade lösningen. De lämnas omarkerade för spårbarhet och räknas fortfarande som öppna i sammanfattningen.
+Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre tas bort ska filmerna finnas kvar. Angivna genre-ID:n ska fortfarande vara giltiga. PDF:ens krav på en genre per film ingår inte i den beslutade lösningen.
 
 ### Modell och data
 
-- [ ] Ändra relationen så att varje film har en genre och varje genre kan ha många filmer.
-- [ ] Skapa en migration för genreändringen.
-- [ ] Granska migrationen och hur befintliga film–genrekopplingar påverkas.
-- [ ] Uppdatera databasen med migrationen.
-- [ ] Lägg till `Documentary` i seeddata.
+- [x] Lägg till `Documentary` i seeddata.
 
 ### API och verifiering
 
-- [ ] Uppdatera DTO:er och mappning för den nya genrerelationen.
-- [ ] Uppdatera repositories och services för den nya genrerelationen.
-- [ ] Uppdatera endpoints och filtrering för den nya genrerelationen.
-- [ ] Kräv en befintlig genre när en film skapas.
-- [ ] Returnera ett användbart `ProblemDetails`-fel när angiven genre saknas.
-- [ ] Testa skapande med en befintlig genre.
-- [ ] Testa fel när angiven genre saknas.
+- [x] Testa att filmer kan ha flera genrer eller sakna genre.
+- [x] Testa att filmerna finns kvar när en genre tas bort.
+- [x] Returnera ett användbart `ProblemDetails`-fel när ett angivet genre-ID saknas.
+- [x] Testa skapande med en befintlig genre.
+- [x] Testa fel när ett angivet genre-ID saknas.
 
 ## 6. Affärsregler
 
 ### Recensioner och skådespelare
 
-- [ ] Begränsa en film till högst 10 recensioner.
-- [ ] Bestäm hur en films ålder räknas.
-- [ ] Begränsa filmer äldre än 20 år till högst 5 recensioner.
+- [x] Begränsa en film till högst 10 recensioner.
+- [x] Bestäm hur en films ålder räknas: fler än 20 år efter premiärdatumet, jämfört med UTC-datum.
+- [x] Begränsa filmer äldre än 20 år till högst 5 recensioner; befintligt överskott tas bort av bakgrundstjänsten.
 - [x] Avvisa att samma skådespelare kopplas till samma film mer än en gång i befintliga API:t.
 - [ ] Bevara skyddet mot dubbla film–skådespelarkopplingar efter refaktoreringen och vid parallella anrop.
 
@@ -207,7 +199,7 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 
 - [ ] Skapa och granska nödvändiga EF Core-migrationer för affärsreglerna.
 - [ ] Uppdatera databasen med nödvändiga migrationer.
-- [ ] Testa recensionsgränser och filmens ålder vid gränsvärdet.
+- [x] Testa recensionsgränser och filmens ålder vid gränsvärdet.
 - [ ] Testa dubbla film–skådespelarkopplingar.
 - [ ] Testa negativa budgetar och dokumentärernas gränsvärden.
 - [ ] Testa unika filmtitlar.
@@ -255,8 +247,8 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 
 - [ ] Lägg till `GET /api/movies/{movieId}/reviews`.
 - [ ] Lägg till `POST /api/movies/{movieId}/reviews` med filmens ID från routen.
-- [ ] Bestäm om en recension får flyttas till en annan film vid uppdatering.
-- [ ] Tillämpa beslutet konsekvent i service och API.
+- [x] Bestäm om en recension får flyttas till en annan film vid uppdatering: filmkopplingen ingår inte i uppdateringen.
+- [x] Tillämpa beslutet konsekvent i service och API.
 - [ ] Testa filmbundna recensionsendpoints.
 
 ## 10. Tester, dokumentation och slutkontroll
@@ -309,14 +301,14 @@ Följande punkter om en ny en-till-många-relation och obligatorisk genre är ur
 
 ## Valfria utökningar
 
-- [ ] Lägg till en bakgrundstjänst som periodiskt tar bort recensioner utöver gränsen när filmer passerar 20-årsgränsen.
+- [x] Lägg till en bakgrundstjänst som periodiskt tar bort recensioner utöver gränsen när filmer passerar 20-årsgränsen.
 - [ ] Lägg till fler affärsregler eller rapport-/statistikendpoints.
 - [x] Lägg till integrationstest med SQL Server LocalDB och API-testserver (PUT-film).
 
 ## Sammanfattning
 
-- Klara tasks: **118**
-- Ej klara tasks: **68**
-- Totalt: **186**
+- Klara tasks: **131**
+- Ej klara tasks: **49**
+- Totalt: **180**
 
 Uppdatera siffrorna när checklistans status ändras.

@@ -39,12 +39,12 @@ namespace MovieServiceContracts.Reviews
         Task<ServiceResult<ReviewDto>> CreateReviewAsync(ReviewCreateDto dto);
 
         /// <summary>
-        /// Updates an existing review for an existing movie.
+        /// Updates an existing review.
         /// </summary>
         /// <param name="id">The review ID.</param>
         /// <param name="dto">The updated review data.</param>
         /// <returns>
-        /// Whether the update succeeded, or a not-found error if the review or its movie does not exist.
+        /// Whether the update succeeded, or a not-found error if the review does not exist.
         /// </returns>
         Task<ServiceResult<bool>> UpdateReviewAsync(int id, ReviewUpdateDto dto);
 

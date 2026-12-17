@@ -138,7 +138,19 @@ namespace MovieData.Repositories
             if (!string.IsNullOrWhiteSpace(filter.Year))
             {
                 var yearFilter = filter.Year.Trim();
-                query = query.Where(movie => movie.Year == yearFilter);
+                if (
+                    int.TryParse(yearFilter, out var year)
+                    && year >= 1
+                    && year <= 9999
+                    && yearFilter == year.ToString("D4", System.Globalization.CultureInfo.InvariantCulture)
+                )
+                {
+                    query = query.Where(movie => movie.ReleaseDate.Year == year);
+                }
+                else
+                {
+                    query = query.Where(movie => false);
+                }
             }
 
             if (include.ShowDetails || include.ShowAll)

@@ -120,7 +120,7 @@ namespace MovieApiTests
                 await using var context = new MovieApiContext(options);
 
                 var actor = new Actor { Name = "Paging actor", BirthYear = "1980" };
-                var movie = new Movie { Title = "Paging movie", Year = "2020", Duration = "90min" };
+                var movie = new Movie { Title = "Paging movie", ReleaseDate = new DateOnly(2020, 1, 1), Duration = "90min" };
                 context.MovieActors.Add(new MovieActor { Actor = actor, Movie = movie });
                 await context.SaveChangesAsync(cancellationToken);
                 var position = await context.Actors.CountAsync(item => item.Id <= actor.Id, cancellationToken);

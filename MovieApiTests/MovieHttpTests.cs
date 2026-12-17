@@ -43,7 +43,7 @@ public class MovieHttpTests
             var invalidCreate = new MovieCreateDto
             {
                 Title = "Invalid movie",
-                Year = "2020",
+                ReleaseDate = new DateOnly(2020, 1, 1),
                 Duration = "90",
                 GenreIds = [int.MaxValue],
                 ActorIds = [int.MaxValue],
@@ -61,7 +61,7 @@ public class MovieHttpTests
             var create = new MovieCreateDto
             {
                 Title = "HTTP Movie",
-                Year = "2020",
+                ReleaseDate = new DateOnly(2020, 1, 1),
                 Duration = "90",
                 GenreIds = [genre.Id, genre.Id],
                 ActorIds = [actor.Id, actor.Id],
@@ -98,7 +98,7 @@ public class MovieHttpTests
                 new UpdateMovieDto
                 {
                     Title = "Should not be saved",
-                    Year = "2022",
+                    ReleaseDate = new DateOnly(2022, 1, 1),
                     Duration = "100",
                     GenreIds = [int.MaxValue],
                     ActorIds = [int.MaxValue],
@@ -205,7 +205,7 @@ public class MovieHttpTests
                 new UpdateMovieDto
                 {
                     Title = "HTTP Updated Movie",
-                    Year = "2021",
+                    ReleaseDate = new DateOnly(2021, 1, 1),
                     Duration = "110",
                     GenreIds = [replacementGenre.Id],
                     ActorIds = [secondActor.Id],
@@ -225,8 +225,8 @@ public class MovieHttpTests
             );
             Assert.NotNull(updated);
             Assert.Equal(
-                ("HTTP Updated Movie", "2021", "110"),
-                (updated.Title, updated.Year, updated.Duration)
+                ("HTTP Updated Movie", new DateOnly(2021, 1, 1), "110"),
+                (updated.Title, updated.ReleaseDate, updated.Duration)
             );
             Assert.Equal(replacementGenre.Id, Assert.Single(updated.Genres!).Id);
             Assert.Equal(secondActor.Id, Assert.Single(updated.Actors!).Id);
@@ -241,7 +241,7 @@ public class MovieHttpTests
                 new UpdateMovieDto
                 {
                     Title = "HTTP Updated Movie",
-                    Year = "2021",
+                    ReleaseDate = new DateOnly(2021, 1, 1),
                     Duration = "110",
                     GenreIds = [replacementGenre.Id],
                     ActorIds = [secondActor.Id],
@@ -271,7 +271,7 @@ public class MovieHttpTests
                 new UpdateMovieDto
                 {
                     Title = "Missing",
-                    Year = "2020",
+                    ReleaseDate = new DateOnly(2020, 1, 1),
                     Duration = "90",
                 },
                 token
@@ -327,7 +327,7 @@ public class MovieHttpTests
                 new MovieCreateDto
                 {
                     Title = "Include Test Movie",
-                    Year = "2020",
+                    ReleaseDate = new DateOnly(2020, 1, 1),
                     Duration = "90",
                     GenreIds = [genre.Id],
                     Details = new DetailsDto
@@ -426,7 +426,7 @@ public class MovieHttpTests
                 new MovieCreateDto
                 {
                     Title = "Empty Relations Movie",
-                    Year = "2021",
+                    ReleaseDate = new DateOnly(2021, 1, 1),
                     Duration = "80",
                 },
                 token
@@ -454,6 +454,136 @@ public class MovieHttpTests
         {
             await TestDatabase.DeleteTestDatabaseAsync(connectionString);
         }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Movies_RejectMissingNullAndInvalidReleaseDatesWithoutSaving(int version)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var token = TestContext.Current.CancellationToken;
+        var path = $"/api/v{version}/movies";
+        var originalDate = new DateOnly(2020, 6, 15);
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var factory = TestApiFactory.CreateFactory(connectionString);
+            using var client = factory.CreateClient();
+            var options = new DbContextOptionsBuilder<MovieApiContext>()
+                .UseSqlServer(connectionString).Options;
+            await using var context = new MovieApiContext(options);
+            var movie = new Movie
+            {
+                Title = "Original release date",
+                ReleaseDate = originalDate,
+                Duration = "90",
+            };
+            context.Movies.Add(movie);
+            await context.SaveChangesAsync(token);
+            var originalCount = await context.Movies.CountAsync(token);
+
+            foreach (var value in new[] { "missing", "null", "not-a-date", "2023-02-29", "2020" })
+            {
+                var payload = new Dictionary<string, object?>
+                {
+                    ["title"] = "Rejected release date",
+                    ["duration"] = "100",
+                };
+                if (value != "missing")
+                {
+                    payload["releaseDate"] = value == "null" ? null : value;
+                }
+
+                using var create = await client.PostAsJsonAsync(path, payload, token);
+                await AssertReleaseDateBindingErrorAsync(create, token);
+                Assert.Equal(originalCount, await context.Movies.CountAsync(token));
+                Assert.False(await context.Movies.AnyAsync(item => item.Title == "Rejected release date", token));
+
+                using var update = await client.PutAsJsonAsync($"{path}/{movie.Id}", payload, token);
+                await AssertReleaseDateBindingErrorAsync(update, token);
+                var unchanged = await client.GetFromJsonAsync<MovieDetailedDto>($"{path}/{movie.Id}/details", token);
+                Assert.NotNull(unchanged);
+                Assert.Equal((movie.Title, originalDate, "90"), (unchanged.Title, unchanged.ReleaseDate, unchanged.Duration));
+            }
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Movies_CreateAndUpdateRoundtripCompleteReleaseDates(int version)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var token = TestContext.Current.CancellationToken;
+        var path = $"/api/v{version}/movies";
+        var createDate = new DateOnly(2020, 2, 29);
+        var updateDate = new DateOnly(2021, 12, 31);
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var factory = TestApiFactory.CreateFactory(connectionString);
+            using var client = factory.CreateClient();
+            using var create = await client.PostAsJsonAsync(path, new MovieCreateDto
+            {
+                Title = "Release date roundtrip",
+                ReleaseDate = createDate,
+                Duration = "90",
+            }, token);
+            Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+            var created = await create.Content.ReadFromJsonAsync<MovieDto>(token);
+            Assert.NotNull(created);
+            Assert.Equal(createDate, created.ReleaseDate);
+            var moviePath = $"{path}/{created.Id}";
+            var retrieved = await client.GetFromJsonAsync<MovieDetailedDto>($"{moviePath}/details", token);
+            Assert.NotNull(retrieved);
+            Assert.Equal(createDate, retrieved.ReleaseDate);
+
+            using var update = await client.PutAsJsonAsync(moviePath, new UpdateMovieDto
+            {
+                Title = "Updated release date roundtrip",
+                ReleaseDate = updateDate,
+                Duration = "100",
+            }, token);
+            Assert.Equal(HttpStatusCode.NoContent, update.StatusCode);
+            var updated = await client.GetFromJsonAsync<MovieDetailedDto>($"{moviePath}/details", token);
+            Assert.NotNull(updated);
+            Assert.Equal(("Updated release date roundtrip", updateDate, "100"), (updated.Title, updated.ReleaseDate, updated.Duration));
+
+            using var response = await client.GetAsync(moviePath, token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+            Assert.Equal("2021-12-31", json.RootElement.GetProperty("releaseDate").GetString());
+            Assert.False(json.RootElement.TryGetProperty("year", out _));
+            var options = new DbContextOptionsBuilder<MovieApiContext>()
+                .UseSqlServer(connectionString).Options;
+            await using var context = new MovieApiContext(options);
+            var saved = await context.Movies.AsNoTracking().SingleAsync(movie => movie.Id == created.Id, token);
+            Assert.Equal(updateDate, saved.ReleaseDate);
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
+    private static async Task AssertReleaseDateBindingErrorAsync(HttpResponseMessage response, CancellationToken token)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(token);
+        Assert.NotNull(problem);
+        Assert.Equal((int)HttpStatusCode.BadRequest, problem.Status);
+        Assert.NotEmpty(problem.Errors);
+        Assert.Contains(problem.Errors, error =>
+            error.Key.Contains("releaseDate", StringComparison.OrdinalIgnoreCase)
+            || error.Value.Any(message => message.Contains("releaseDate", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static async Task AssertProblemDetailsAsync(

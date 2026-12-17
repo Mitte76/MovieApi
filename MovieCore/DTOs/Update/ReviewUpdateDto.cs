@@ -4,9 +4,6 @@ namespace MovieCore.DTOs.Update
 {
     public class ReviewUpdateDto
     {
-        [Range(1, int.MaxValue)]
-        public int MovieId { get; set; }
-
         [Range(1, 5)]
         public int Rating { get; set; }
 

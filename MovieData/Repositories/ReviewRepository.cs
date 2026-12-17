@@ -53,6 +53,21 @@ namespace MovieData.Repositories
             return _context.Reviews.AnyAsync(review => review.Id == id);
         }
 
+        public Task<int> CountForMovieAsync(int movieId) =>
+            _context.Reviews.CountAsync(review => review.MovieId == movieId);
+
+        public async Task<IReadOnlyList<int>> GetMovieIdsWithMoreThanAsync(int count) =>
+            await _context.Reviews.GroupBy(review => review.MovieId)
+                .Where(group => group.Count() > count)
+                .Select(group => group.Key)
+                .ToListAsync();
+
+        public async Task<IReadOnlyList<Review>> GetExcessForMovieAsync(int movieId, int limit) =>
+            await _context.Reviews.Where(review => review.MovieId == movieId)
+                .OrderByDescending(review => review.Id)
+                .Skip(limit)
+                .ToListAsync();
+
         public void Add(Review review)
         {
             _context.Reviews.Add(review);

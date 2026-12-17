@@ -173,7 +173,7 @@ namespace MovieApiTests
                 var movie = new Movie
                 {
                     Title = "Testfilm",
-                    Year = "2020",
+                    ReleaseDate = new DateOnly(2020, 1, 1),
                     Duration = "90min",
                 };
 
@@ -277,7 +277,7 @@ namespace MovieApiTests
                 var movie = new Movie
                 {
                     Title = "Testfilm",
-                    Year = "2020",
+                    ReleaseDate = new DateOnly(2020, 1, 1),
                     Duration = "90min",
                 };
 

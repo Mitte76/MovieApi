@@ -25,8 +25,8 @@ public class GenreDeletionTests
             {
                 var removedGenre = new Genre { GenreName = "Drama" };
                 var remainingGenre = new Genre { GenreName = "Comedy" };
-                var firstMovie = new Movie { Title = "First", Year = "2020", Duration = "90", Genres = [removedGenre] };
-                var secondMovie = new Movie { Title = "Second", Year = "2021", Duration = "100", Genres = [removedGenre, remainingGenre] };
+                var firstMovie = new Movie { Title = "First", ReleaseDate = new DateOnly(2020, 1, 1), Duration = "90", Genres = [removedGenre] };
+                var secondMovie = new Movie { Title = "Second", ReleaseDate = new DateOnly(2021, 1, 1), Duration = "100", Genres = [removedGenre, remainingGenre] };
                 context.Movies.AddRange(firstMovie, secondMovie);
                 await context.SaveChangesAsync(TestContext.Current.CancellationToken);
                 removedGenreId = removedGenre.Id;

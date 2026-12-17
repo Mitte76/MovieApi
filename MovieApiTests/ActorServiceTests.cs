@@ -71,7 +71,7 @@ public class ActorServiceTests
     [InlineData(false)]
     public async Task Reads_RespectIncludeMoviesAndMapPaging(bool includeMovies)
     {
-        var movie = new Movie { Id = 13, Title = "Film", Year = "2020", Duration = "90" };
+        var movie = new Movie { Id = 13, Title = "Film", ReleaseDate = new DateOnly(2020, 1, 1), Duration = "90" };
         var actor = new Actor { Id = 7, Name = "Alice", BirthYear = "1980" };
         actor.MovieActors.Add(new MovieActor { Movie = movie, Actor = actor });
         var uow = new ServiceTestUnitOfWork();

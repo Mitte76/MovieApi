@@ -63,6 +63,7 @@ namespace MovieApi
                 );
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IServiceManager, ServiceManager>();
+            builder.Services.AddHostedService<ReviewCleanupWorker>();
 
             var app = builder.Build();
 

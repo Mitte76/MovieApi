@@ -6,6 +6,7 @@
         IGenreRepository Genres { get; }
         IActorRepository Actors { get; }
         IReviewRepository Reviews { get; }
+        Task<IMovieReviewTransaction> BeginMovieReviewTransactionAsync(int movieId);
         Task CompleteAsync();
     }
 }
