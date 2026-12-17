@@ -76,9 +76,23 @@ En film med genren `Documentary` får ha högst 10 olika skådespelare och en bu
 | GET | `/api/movies/{id}/details` | Hämta filmen med alla relaterade fält. Returnerar 404 om filmen saknas; `details` är null om filmen saknar detaljer. |
 | POST | `/api/movies` | Skapa en film. |
 | PUT | `/api/movies/{id}` | Uppdatera en film. |
+| PATCH | `/api/movies/{id}` | Uppdatera enskilda film- och detaljfält med JSON Patch. |
 | DELETE | `/api/movies/{id}` | Ta bort en film. |
 
 På list- och ID-anropen kan `showDetails`, `showReviews`, `showActors`, `showRoles`, `showGenre` eller `showAll` sättas till `true`. `showActors` styr `actors` (skådespelarlistan) och `showRoles` styr `movieActors`, som innehåller rollnamn. Fält för relationer som inte begärts utelämnas. Begärda samlingar returneras som tomma listor när filmen saknar sådana relationer; `details` är null när inga detaljer finns.
+
+PATCH använder `Content-Type: application/json-patch+json` och fungerar i både v1 och v2. Exempel på att uppdatera en film och dess detaljer samtidigt:
+
+```json
+[
+  { "op": "replace", "path": "/title", "value": "Ny titel" },
+  { "op": "replace", "path": "/details/language", "value": "English" }
+]
+```
+
+Tillåtna sökvägar är `/title`, `/releaseDate`, `/duration`, `/details` samt `/details/budgetMin`, `/details/budgetMax`, `/details/synopsis` och `/details/language`. JSON Patch-operationerna `add`, `remove`, `replace`, `move`, `copy` och `test` stöds för dessa fält; högst 32 operationer får anges per anrop. Genre- och skådespelarkopplingar ändras inte via PATCH. Om detaljer saknas ger en sökväg till ett enskilt detaljfält ett valideringsfel; använd `add` eller `replace` på `/details` med ett komplett objekt för att skapa dem. `remove` på `/details` tar bort detaljerna.
+
+Ändringarna valideras tillsammans, så exempelvis kan båda budgetgränserna uppdateras i samma anrop. Samma titel-, budget- och dokumentärregler som för PUT gäller. Inget sparas om en operation eller validering misslyckas. Lyckad uppdatering ger `204`, saknad film `404` och ogiltig patch eller ogiltiga värden `400` med `ValidationProblemDetails`.
 
 Filmlistan kan även filtreras med `genre`, `year` och `actor`. `year` matchar premiärdatumets fyrsiffriga år. Genre och skådespelare jämförs med hela värdet; jämförelsens skiftlägeskänslighet beror på databasens kollation.
 

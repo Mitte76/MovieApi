@@ -26,6 +26,13 @@ namespace MovieApiTests
 
                 Assert.Equal("1.0", v1.GetProperty("info").GetProperty("version").GetString());
                 Assert.Equal("2.0", v2.GetProperty("info").GetProperty("version").GetString());
+                foreach (var (doc, version) in new[] { (v1, 1), (v2, 2) })
+                {
+                    var schema = doc.GetProperty("paths").GetProperty($"/api/v{version}/Movies/{{id}}")
+                        .GetProperty("patch").GetProperty("requestBody").GetProperty("content")
+                        .GetProperty("application/json-patch+json").GetProperty("schema");
+                    Assert.Equal("array", schema.GetProperty("type").GetString());
+                }
 
                 foreach (var resource in new[] { "Movies", "Actors", "Genres", "Reviews" })
                 {

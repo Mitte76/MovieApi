@@ -1,8 +1,10 @@
 using Asp.Versioning;
 using Asp.Versioning.ApiExplorer;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using MovieCore.DomainContracts;
+using MovieCore.DTOs.Update;
 using MovieData;
 using MovieData.Repositories;
 using MovieServiceContracts;
@@ -23,7 +25,8 @@ namespace MovieApi
             );
 
             builder.Services.AddControllers(options => options.ReturnHttpNotAcceptable = true)
-                .AddApplicationPart(typeof(MovieApi.Controllers.v1.MoviesController).Assembly);
+                .AddApplicationPart(typeof(MovieApi.Controllers.v1.MoviesController).Assembly)
+                .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new MoviePatchDocumentConverter()));
 
             builder
                 .Services.AddApiVersioning(options =>
@@ -42,7 +45,22 @@ namespace MovieApi
 
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddSwaggerGen(options => options.MapType<JsonPatchDocument<PatchMovieDto>>(() => new OpenApiSchema
+            {
+                Type = JsonSchemaType.Array,
+                Items = new OpenApiSchema
+                {
+                    Type = JsonSchemaType.Object,
+                    Required = new HashSet<string> { "op", "path" },
+                    Properties = new Dictionary<string, IOpenApiSchema>
+                    {
+                        ["op"] = new OpenApiSchema { Type = JsonSchemaType.String },
+                        ["path"] = new OpenApiSchema { Type = JsonSchemaType.String },
+                        ["from"] = new OpenApiSchema { Type = JsonSchemaType.String },
+                        ["value"] = new OpenApiSchema(),
+                    },
+                },
+            }));
             builder
                 .Services.AddOptions<SwaggerGenOptions>()
                 .Configure<IApiVersionDescriptionProvider>(

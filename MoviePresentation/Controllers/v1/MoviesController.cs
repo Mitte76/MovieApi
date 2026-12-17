@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
@@ -77,7 +78,23 @@ namespace MovieApi.Controllers.v1
         public async Task<IActionResult> PutMovie(int id, UpdateMovieDto dtoMovie)
         {
             var result = await _serviceManager.Movies.UpdateMovieAsync(id, dtoMovie);
+            return MovieUpdateResult(result);
+        }
 
+        /// <summary>Partially updates a movie and its details.</summary>
+        /// <param name="id">The movie ID.</param>
+        /// <param name="patch">The JSON Patch operations.</param>
+        /// <returns>No content, a not-found response, or a validation error.</returns>
+        [HttpPatch("{id}")]
+        [Consumes("application/json-patch+json")]
+        [ConcurrencyResource(ConcurrencyResource.Movie)]
+        public async Task<IActionResult> PatchMovie(int id, [FromBody] JsonPatchDocument<PatchMovieDto> patch)
+        {
+            return MovieUpdateResult(await _serviceManager.Movies.PatchMovieAsync(id, patch));
+        }
+
+        private IActionResult MovieUpdateResult(ServiceResult<bool> result)
+        {
             if (result.IsSuccess && result.Value is true)
             {
                 return NoContent();

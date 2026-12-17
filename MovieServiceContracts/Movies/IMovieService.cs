@@ -1,4 +1,5 @@
-﻿using MovieCore.DTOs.Create;
+﻿using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.DTOs.Update;
@@ -64,6 +65,12 @@ namespace MovieServiceContracts.Movies
         /// <param name="dto">The updated movie data.</param>
         /// <returns>Success, not found, or validation errors for related IDs that do not exist.</returns>
         Task<ServiceResult<bool>> UpdateMovieAsync(int id, UpdateMovieDto dto);
+
+        /// <summary>Applies a partial update to a movie and its details.</summary>
+        /// <param name="id">The movie ID.</param>
+        /// <param name="patch">The JSON Patch operations.</param>
+        /// <returns>Success, not found, or validation errors.</returns>
+        Task<ServiceResult<bool>> PatchMovieAsync(int id, JsonPatchDocument<PatchMovieDto> patch);
 
         /// <summary>
         /// Links an actor to a movie.

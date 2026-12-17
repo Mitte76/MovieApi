@@ -1,4 +1,6 @@
-﻿using MovieCore.DomainContracts;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+using MovieCore.DomainContracts;
 using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
@@ -239,6 +241,103 @@ namespace MovieServices.Movies
                 );
             }
 
+            return await UpdateLoadedMovieAsync(movie, dto, transaction);
+        }
+
+        public async Task<ServiceResult<bool>> PatchMovieAsync(int id, JsonPatchDocument<PatchMovieDto> patch)
+        {
+            if (patch.Operations.Count > 32)
+            {
+                return ServiceResult<bool>.Failure(new ServiceError(ServiceErrorType.Validation, "A patch may contain at most 32 operations.", "patch"));
+            }
+            foreach (var operation in patch.Operations)
+            {
+                if (operation is null || operation.op is not ("add" or "remove" or "replace" or "move" or "copy" or "test")
+                    || !IsPatchPath(operation.path)
+                    || ((operation.op is "move" or "copy") && !IsPatchPath(operation.from)))
+                {
+                    return ServiceResult<bool>.Failure(new ServiceError(ServiceErrorType.Validation, "Invalid patch operation or path.", "patch"));
+                }
+            }
+
+            await using var transaction = await _unitOfWork.BeginDocumentaryTransactionAsync();
+            var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(id);
+            if (movie is null)
+            {
+                return ServiceResult<bool>.Failure(new ServiceError(ServiceErrorType.NotFound, "Movie not found."));
+            }
+
+            var candidate = new PatchMovieDto
+            {
+                Title = movie.Title,
+                ReleaseDate = movie.ReleaseDate,
+                Duration = movie.Duration,
+                Details = movie.Details is null ? null : new UpdateMovieDetailsDto
+                {
+                    BudgetMin = movie.Details.BudgetMin,
+                    BudgetMax = movie.Details.BudgetMax,
+                    Synopsis = movie.Details.Synopsis,
+                    Language = movie.Details.Language,
+                },
+            };
+            var errors = new List<ServiceError>();
+            patch.ApplyTo(candidate, error =>
+            {
+                var path = error.Operation.path ?? string.Empty;
+                var missingDetails = candidate.Details is null && path.StartsWith("/details/", StringComparison.OrdinalIgnoreCase);
+                errors.Add(new ServiceError(ServiceErrorType.Validation,
+                    missingDetails ? "The movie has no details. Provide a complete details object to create them." : error.ErrorMessage,
+                    missingDetails ? "details" : "patch"));
+            });
+            if (errors.Count > 0)
+            {
+                return ServiceResult<bool>.Failure(errors.ToArray());
+            }
+
+            ValidatePatchObject(candidate, string.Empty, errors);
+            if (candidate.Details is not null)
+            {
+                ValidatePatchObject(candidate.Details, "Details.", errors);
+            }
+            if (errors.Count > 0)
+            {
+                return ServiceResult<bool>.Failure(errors.ToArray());
+            }
+
+            var update = new UpdateMovieDto
+            {
+                Title = candidate.Title,
+                ReleaseDate = candidate.ReleaseDate,
+                Duration = candidate.Duration,
+                Details = candidate.Details,
+                GenreIds = movie.Genres.Select(genre => genre.Id).ToArray(),
+                ActorIds = movie.MovieActors.Select(actor => actor.ActorId).ToArray(),
+            };
+            return await UpdateLoadedMovieAsync(movie, update, transaction);
+        }
+
+        private static bool IsPatchPath(string? path) => path is not null && new[]
+        {
+            "/title", "/releaseDate", "/duration", "/details", "/details/budgetMin",
+            "/details/budgetMax", "/details/synopsis", "/details/language",
+        }.Contains(path, StringComparer.OrdinalIgnoreCase);
+
+        private static void ValidatePatchObject(object value, string prefix, List<ServiceError> errors)
+        {
+            var results = new List<ValidationResult>();
+            Validator.TryValidateObject(value, new ValidationContext(value), results, validateAllProperties: true);
+            foreach (var result in results)
+            {
+                foreach (var member in result.MemberNames.DefaultIfEmpty(string.Empty))
+                {
+                    errors.Add(new ServiceError(ServiceErrorType.Validation, result.ErrorMessage ?? "Invalid value.", prefix + member));
+                }
+            }
+        }
+
+        private async Task<ServiceResult<bool>> UpdateLoadedMovieAsync(Movie movie, UpdateMovieDto dto, IDocumentaryTransaction transaction)
+        {
+            var id = movie.Id;
             var genreIds = dto.GenreIds.Distinct().ToArray();
             var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
             var actorIds = dto.ActorIds.Distinct().ToArray();

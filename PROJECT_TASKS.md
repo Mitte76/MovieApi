@@ -198,7 +198,7 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 ### Verifiering
 
 - [ ] Skapa och granska nödvändiga EF Core-migrationer för affärsreglerna.
-- [ ] Uppdatera databasen med nödvändiga migrationer.
+- [x] Uppdatera databasen med nödvändiga migrationer.
 - [x] Testa recensionsgränser och filmens ålder vid gränsvärdet.
 - [x] Testa dubbla film–skådespelarkopplingar.
 - [x] Testa negativa budgetar och dokumentärernas gränsvärden.
@@ -208,18 +208,18 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ### Implementation
 
-- [ ] Konfigurera stöd för JSON Patch.
-- [ ] Lägg till en endpoint med `JsonPatchDocument` för film och `MovieDetails` i samma request.
-- [ ] Validera patchdokumentet och den resulterande modellen.
-- [ ] Tillämpa affärsreglerna vid PATCH.
-- [ ] Returnera korrekta statuskoder vid lyckad uppdatering och fel.
+- [x] Konfigurera stöd för JSON Patch.
+- [x] Lägg till en endpoint med `JsonPatchDocument` för film och `MovieDetails` i samma request.
+- [x] Validera patchdokumentet och den resulterande modellen.
+- [x] Tillämpa affärsreglerna vid PATCH.
+- [x] Returnera korrekta statuskoder vid lyckad uppdatering och fel.
 
 ### Tester
 
-- [ ] Testa partiell uppdatering av filmfält.
-- [ ] Testa partiell uppdatering av detaljfält.
-- [ ] Testa uppdatering av film och detaljer i samma request.
-- [ ] Testa saknad film och ogiltiga patchdokument.
+- [x] Testa partiell uppdatering av filmfält.
+- [x] Testa partiell uppdatering av detaljfält.
+- [x] Testa uppdatering av film och detaljer i samma request.
+- [x] Testa saknad film och ogiltiga patchdokument.
 
 ## 8. Felhantering och HTTP-resultat
 
@@ -307,8 +307,8 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ## Sammanfattning
 
-- Klara tasks: **148**
-- Ej klara tasks: **32**
+- Klara tasks: **158**
+- Ej klara tasks: **22**
 - Totalt: **180**
 
 Uppdatera siffrorna när checklistans status ändras.
