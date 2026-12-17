@@ -24,6 +24,11 @@ namespace MovieData
 
             modelBuilder.Entity<MovieDetails>().Property(x => x.Synopsis).HasMaxLength(2000);
 
+            modelBuilder.Entity<MovieDetails>().ToTable(t => t.HasCheckConstraint(
+                "CK_MovieDetails_BudgetRange",
+                "([BudgetMin] IS NULL AND [BudgetMax] IS NULL) OR ([BudgetMin] IS NOT NULL AND [BudgetMax] IS NOT NULL AND [BudgetMin] >= 0 AND [BudgetMax] >= [BudgetMin])"
+            ));
+
             modelBuilder.Entity<Review>().Property(x => x.ReviewerName).HasMaxLength(100);
 
             modelBuilder

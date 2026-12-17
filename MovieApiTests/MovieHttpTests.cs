@@ -67,7 +67,8 @@ public class MovieHttpTests
                 ActorIds = [actor.Id, actor.Id],
                 Details = new DetailsDto
                 {
-                    Budget = "100",
+                    BudgetMin = 100,
+                    BudgetMax = 100,
                     Synopsis = "Original",
                     Language = "English",
                 },
@@ -211,7 +212,8 @@ public class MovieHttpTests
                     ActorIds = [secondActor.Id],
                     Details = new UpdateMovieDetailsDto
                     {
-                        Budget = "200",
+                        BudgetMin = 200,
+                        BudgetMax = 300,
                         Synopsis = "Updated",
                         Language = "Swedish",
                     },
@@ -232,8 +234,8 @@ public class MovieHttpTests
             Assert.Equal(secondActor.Id, Assert.Single(updated.Actors!).Id);
             Assert.Equal("Supporting", Assert.Single(updated.MovieActors!).Role);
             Assert.Equal(
-                ("200", "Updated", "Swedish"),
-                (updated.Details!.Budget, updated.Details.Synopsis, updated.Details.Language)
+                (200L, 300L, "Updated", "Swedish"),
+                (updated.Details!.BudgetMin, updated.Details.BudgetMax, updated.Details.Synopsis, updated.Details.Language)
             );
 
             using var removeDetails = await client.PutAsJsonAsync(
@@ -332,7 +334,8 @@ public class MovieHttpTests
                     GenreIds = [genre.Id],
                     Details = new DetailsDto
                     {
-                        Budget = "100",
+                        BudgetMin = 100,
+                        BudgetMax = 100,
                         Synopsis = "A story",
                         Language = "English",
                     },

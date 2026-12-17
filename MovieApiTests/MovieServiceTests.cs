@@ -23,7 +23,7 @@ public class MovieServiceTests
             GenreIds = [2, 2],
             ActorIds = [3, 3],
             Reviews = [new ReviewCreateDto { Rating = 5, ReviewerName = "Alex", Comment = "Great" }],
-            Details = new DetailsDto { Budget = "100", Synopsis = "Story", Language = "English" },
+            Details = new DetailsDto { BudgetMin = 100, BudgetMax = 200, Synopsis = "Story", Language = "English" },
         };
 
         var result = await new MovieService(uow).CreateMovieAsync(dto);
@@ -76,7 +76,7 @@ public class MovieServiceTests
             Duration = "80",
             Genres = [new Genre { Id = 1, GenreName = "Old genre" }],
             MovieActors = [previousAssociation, retainedAssociation],
-            Details = new MovieDetails { Budget = "old", Synopsis = "Old synopsis", Language = "Old" },
+            Details = new MovieDetails { BudgetMin = 10, BudgetMax = 10, Synopsis = "Old synopsis", Language = "Old" },
         };
         var uow = new ServiceTestUnitOfWork();
         uow.MovieRepository.Single = movie;
@@ -89,7 +89,7 @@ public class MovieServiceTests
             Duration = "100",
             GenreIds = [5],
             ActorIds = [3, 4],
-            Details = new UpdateMovieDetailsDto { Budget = "new", Synopsis = "New synopsis", Language = "English" },
+            Details = new UpdateMovieDetailsDto { BudgetMin = 20, BudgetMax = 30, Synopsis = "New synopsis", Language = "English" },
         };
 
         var result = await new MovieService(uow).UpdateMovieAsync(7, dto);
@@ -101,7 +101,7 @@ public class MovieServiceTests
         Assert.Equal(5, Assert.Single(movie.Genres).Id);
         Assert.Same(previousAssociation, Assert.Single(uow.MovieRepository.RemovedMovieActors));
         Assert.Contains(movie.MovieActors, association => association.ActorId == 4);
-        Assert.Equal(("new", "New synopsis", "English"), (movie.Details!.Budget, movie.Details.Synopsis, movie.Details.Language));
+        Assert.Equal((20L, 30L, "New synopsis", "English"), (movie.Details!.BudgetMin, movie.Details.BudgetMax, movie.Details.Synopsis, movie.Details.Language));
         Assert.Equal(1, uow.SaveCount);
     }
 

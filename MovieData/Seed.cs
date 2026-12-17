@@ -163,7 +163,8 @@ namespace MovieData
                         Synopsis =
                             "Efter ett misslyckat rån där polisen överraskar dem, flyr en grupp kriminella till en lagerlokal.",
                         Language = "Engelska",
-                        Budget = "$1.2–3 million",
+                        BudgetMin = 1_200_000,
+                        BudgetMax = 3_000_000,
                     },
                     MovieActors = seededMovieActors["De hänsynslösa (Reservoir Dogs)"]
                         .Select(name => new MovieActor
@@ -196,7 +197,8 @@ namespace MovieData
                             "The film's themes of religious satire were controversial at the time of its release, "
                             + "drawing accusations of blasphemy and protests from some religious groups..",
                         Language = "Engelska",
-                        Budget = "$4 million",
+                        BudgetMin = 4_000_000,
+                        BudgetMax = 4_000_000,
                     },
 
                     MovieActors = seededMovieActors["Monty Python's Life of Brian"]
@@ -232,7 +234,8 @@ namespace MovieData
                             + "began in 2007, when Tarantino was writing a book on Corbucci. By April 2011, Tarantino sent his "
                             + "final draft of the script to the Weinstein Company (TWC).",
                         Language = "Engelska",
-                        Budget = "$4 million",
+                        BudgetMin = 4_000_000,
+                        BudgetMax = 4_000_000,
                     },
                     MovieActors = seededMovieActors["Django Unchained"]
                         .Select(name => new MovieActor

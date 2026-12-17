@@ -24,6 +24,10 @@ namespace MovieServices.Movies
             var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
 
             var errors = new List<ServiceError>();
+            if (dtoMovie.Details is not null && BudgetRange.Validate(dtoMovie.Details.BudgetMin, dtoMovie.Details.BudgetMax) is string budgetError)
+            {
+                errors.Add(new ServiceError(ServiceErrorType.Validation, budgetError, nameof(dtoMovie.Details)));
+            }
             var reviewLimit = ReviewLimit.ForMovie(dtoMovie.ReleaseDate, ReviewLimit.Today(TimeProvider.System));
             if (dtoMovie.Reviews.Count > reviewLimit)
             {
@@ -81,7 +85,8 @@ namespace MovieServices.Movies
                     ? null
                     : new MovieDetails
                     {
-                        Budget = dtoMovie.Details.Budget,
+                        BudgetMin = dtoMovie.Details.BudgetMin,
+                        BudgetMax = dtoMovie.Details.BudgetMax,
                         Synopsis = dtoMovie.Details.Synopsis,
                         Language = dtoMovie.Details.Language,
                     },
@@ -233,6 +238,10 @@ namespace MovieServices.Movies
             var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
 
             var errors = new List<ServiceError>();
+            if (dto.Details is not null && BudgetRange.Validate(dto.Details.BudgetMin, dto.Details.BudgetMax) is string budgetError)
+            {
+                errors.Add(new ServiceError(ServiceErrorType.Validation, budgetError, nameof(dto.Details)));
+            }
             if (genres.Count != genreIds.Length)
             {
                 errors.Add(
@@ -290,14 +299,16 @@ namespace MovieServices.Movies
             {
                 movie.Details = new MovieDetails
                 {
-                    Budget = dto.Details.Budget,
+                    BudgetMin = dto.Details.BudgetMin,
+                    BudgetMax = dto.Details.BudgetMax,
                     Synopsis = dto.Details.Synopsis,
                     Language = dto.Details.Language,
                 };
             }
             else
             {
-                movie.Details.Budget = dto.Details.Budget;
+                movie.Details.BudgetMin = dto.Details.BudgetMin;
+                movie.Details.BudgetMax = dto.Details.BudgetMax;
                 movie.Details.Synopsis = dto.Details.Synopsis;
                 movie.Details.Language = dto.Details.Language;
             }

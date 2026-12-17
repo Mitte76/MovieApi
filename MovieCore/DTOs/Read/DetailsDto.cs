@@ -1,11 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MovieCore.DTOs.Read
 {
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public class DetailsDto
     {
-        [StringLength(100)]
-        public string Budget { get; set; } = string.Empty;
+        public long? BudgetMin { get; set; }
+        public long? BudgetMax { get; set; }
 
         [Required]
         [StringLength(2000)]

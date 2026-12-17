@@ -77,7 +77,8 @@ namespace MovieServices.Mapping
 
             return new DetailsDto
             {
-                Budget = details.Budget,
+                BudgetMin = details.BudgetMin,
+                BudgetMax = details.BudgetMax,
                 Synopsis = details.Synopsis,
                 Language = details.Language,
             };

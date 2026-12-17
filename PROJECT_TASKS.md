@@ -188,8 +188,8 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ### Budget, dokumentärer och titlar
 
-- [ ] Ändra budget till ett format som kan valideras numeriskt.
-- [ ] Avvisa negativa budgetvärden.
+- [x] Ändra budget till ett format som kan valideras numeriskt: valfritt intervall i hela USD.
+- [x] Avvisa negativa budgetvärden.
 - [ ] Avvisa dokumentärer med fler än 10 skådespelare.
 - [ ] Avvisa dokumentärer med en budget över 1 000 000.
 - [ ] Säkerställ att filmtitlar är unika.
@@ -307,8 +307,8 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ## Sammanfattning
 
-- Klara tasks: **131**
-- Ej klara tasks: **49**
+- Klara tasks: **133**
+- Ej klara tasks: **47**
 - Totalt: **180**
 
 Uppdatera siffrorna när checklistans status ändras.

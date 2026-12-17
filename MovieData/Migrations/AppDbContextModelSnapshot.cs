@@ -133,10 +133,11 @@ namespace MovieData.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Budget")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<long?>("BudgetMax")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("BudgetMin")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Language")
                         .IsRequired()
@@ -156,7 +157,10 @@ namespace MovieData.Migrations
                     b.HasIndex("MovieId")
                         .IsUnique();
 
-                    b.ToTable("MovieDetails");
+                    b.ToTable("MovieDetails", t =>
+                        {
+                            t.HasCheckConstraint("CK_MovieDetails_BudgetRange", "([BudgetMin] IS NULL AND [BudgetMax] IS NULL) OR ([BudgetMin] IS NOT NULL AND [BudgetMax] IS NOT NULL AND [BudgetMin] >= 0 AND [BudgetMax] >= [BudgetMin])");
+                        });
                 });
 
             modelBuilder.Entity("MovieCore.Models.Review", b =>

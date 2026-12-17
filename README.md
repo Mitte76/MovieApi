@@ -47,6 +47,8 @@ Migrationer körs **inte** automatiskt vid appstart. Appen kör däremot seednin
 
 Migrationen `ReplaceMovieYearWithReleaseDate` kräver en databas utan filmer: ett år räcker inte för att avgöra det riktiga premiärdatumet. Säkerhetskopiera befintliga data och hantera dem separat innan en befintlig databas uppdateras; migrationen avbryts om filmer finns. Även återställning av migrationen kräver en databas utan filmer för att undvika att datum går förlorade. För en ny tom utvecklingsdatabas skapas filmexemplen med sina premiärdatum av seedningen vid appstart.
 
+Migrationen `ReplaceBudgetWithRange` konverterar de tidigare seedbudgetarna, tom text till okänd budget och icke-negativa heltal till exakta belopp. Annan budgettext måste hanteras manuellt innan uppgradering; migrationen avbryts annars utan att ta bort värdet. Säkerhetskopiera databasen före uppgradering. Återställning av migrationen stoppas om något intervall har olika gränser, eftersom det gamla fältet inte kan representera intervallet.
+
 Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. Alla API-anrop anger versionen i URL:en, till exempel `/api/v1/movies` eller `/api/v2/movies`; v1 är standardversionen i versionskonfigurationen, men URL-routen kräver ett versionssegment. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
 
 ## Datamodell
@@ -54,6 +56,8 @@ Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på
 En film har ett obligatoriskt premiärdatum (`releaseDate`, format `YYYY-MM-DD`), valfria detaljer, flera recensioner och kan tillhöra flera genrer. Premiärdatumet är den tidigaste premiären oavsett land och typ. Filmer och skådespelare kopplas via `MovieActor`, som har en sammansatt nyckel av filmens och skådespelarens ID samt ett valfritt rollnamn. Det innebär att en skådespelare kan ha en koppling per film.
 
 För både v1 och v2 har `releaseDate` ersatt `year` i filmers request- och responseobjekt. Klienter måste skicka det fullständiga datumet vid POST och PUT.
+
+Filmdetaljer använder `budgetMin` och `budgetMax` i hela USD, lagrade som 64-bitars heltal. Båda är `null` eller utelämnade när budgeten är okänd; för ett exakt belopp anges samma värde i båda. För ett intervall, exempelvis 100–200 miljoner, anges `"budgetMin": 100000000, "budgetMax": 200000000`. Båda gränserna måste anges tillsammans, vara icke-negativa och ha minimum högst lika med maximum. Detta ersätter det tidigare textfältet `budget` i båda API-versionerna; klienter måste uppdateras. Okända fält i detaljobjektet, inklusive det gamla `budget`, avvisas med 400 i stället för att ignoreras.
 
 ## Endpoints
 
