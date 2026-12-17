@@ -68,6 +68,10 @@ dotnet docfx serve docs\_site --hostname localhost --port 8080
 
 Öppna `http://localhost:8080` och avsluta servern med Ctrl+C. DocFX är ett lokalt .NET-verktyg vars version anges i `dotnet-tools.json`. Genererade filer i `docs\api` och `docs\_site` versionshanteras inte; bygg om dokumentationen efter ändringar. Swagger används fortfarande för att utforska och testa HTTP-endpoints.
 
+### Publicering på GitHub Pages
+
+Arbetsflödet **Publish documentation** bygger DocFX vid pull requests till `master` och publicerar automatiskt vid push till `master`. Det kan även startas manuellt på `master` via **Actions**. I repots **Settings → Pages**, välj **GitHub Actions** som källa under **Build and deployment**. När ändringarna har pushats och körningen lyckats finns dokumentationen normalt på `https://mitte76.github.io/MovieApi/`. GitHub Pages måste vara tillgängligt för repots synlighet och kontotyp. Kontrollera körningen under **Actions** om publiceringen misslyckas.
+
 ## Datamodell
 
 En film har ett obligatoriskt premiärdatum (`releaseDate`, format `YYYY-MM-DD`), valfria detaljer, flera recensioner och kan tillhöra flera genrer. Premiärdatumet är den tidigaste premiären oavsett land och typ. Filmer och skådespelare kopplas via `MovieActor`, som har en sammansatt nyckel av filmens och skådespelarens ID samt ett valfritt rollnamn. Det innebär att en skådespelare kan ha en koppling per film.
