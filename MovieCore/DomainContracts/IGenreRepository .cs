@@ -44,6 +44,8 @@ namespace MovieCore.DomainContracts
         /// <returns>True if a matching genre exists; otherwise, false.</returns>
         Task<bool> AnyWithNameAsync(string genreName, int? excludeGenreId = null);
 
+        Task<bool> HasMoviesExceedingDocumentaryLimitsAsync(int genreId);
+
         /// <summary>
         /// Adds a genre to the repository.
         /// </summary>

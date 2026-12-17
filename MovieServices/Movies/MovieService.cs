@@ -17,13 +17,18 @@ namespace MovieServices.Movies
 
         public async Task<ServiceResult<MovieDto>> CreateMovieAsync(MovieCreateDto dtoMovie)
         {
+            await using var transaction = await _unitOfWork.BeginDocumentaryTransactionAsync();
             var genreIds = dtoMovie.GenreIds.Distinct().ToArray();
             var genres = (await _unitOfWork.Genres.GetGenresForMovieAsync(genreIds)).ToList();
 
             var actorIds = dtoMovie.ActorIds.Distinct().ToArray();
             var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
 
-            var errors = new List<ServiceError>();
+            var errors = DocumentaryErrors(genres, actorIds.Length, dtoMovie.Details?.BudgetMax);
+            if (await _unitOfWork.Movies.AnyWithTitleAsync(dtoMovie.Title))
+            {
+                errors.Add(new ServiceError(ServiceErrorType.Validation, "A movie with this title already exists.", nameof(dtoMovie.Title)));
+            }
             if (dtoMovie.Details is not null && BudgetRange.Validate(dtoMovie.Details.BudgetMin, dtoMovie.Details.BudgetMax) is string budgetError)
             {
                 errors.Add(new ServiceError(ServiceErrorType.Validation, budgetError, nameof(dtoMovie.Details)));
@@ -94,6 +99,7 @@ namespace MovieServices.Movies
 
             _unitOfWork.Movies.Add(movie);
             await _unitOfWork.CompleteAsync();
+            await transaction.CommitAsync();
 
             return ServiceResult<MovieDto>.Success(DtoMapper.MovieToDto(movie));
         }
@@ -224,6 +230,7 @@ namespace MovieServices.Movies
 
         public async Task<ServiceResult<bool>> UpdateMovieAsync(int id, UpdateMovieDto dto)
         {
+            await using var transaction = await _unitOfWork.BeginDocumentaryTransactionAsync();
             var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(id);
             if (movie is null)
             {
@@ -237,7 +244,11 @@ namespace MovieServices.Movies
             var actorIds = dto.ActorIds.Distinct().ToArray();
             var actors = (await _unitOfWork.Actors.GetActorsForMovieAsync(actorIds)).ToList();
 
-            var errors = new List<ServiceError>();
+            var errors = DocumentaryErrors(genres, actorIds.Length, dto.Details?.BudgetMax);
+            if (await _unitOfWork.Movies.AnyWithTitleAsync(dto.Title, id))
+            {
+                errors.Add(new ServiceError(ServiceErrorType.Validation, "A movie with this title already exists.", nameof(dto.Title)));
+            }
             if (dto.Details is not null && BudgetRange.Validate(dto.Details.BudgetMin, dto.Details.BudgetMax) is string budgetError)
             {
                 errors.Add(new ServiceError(ServiceErrorType.Validation, budgetError, nameof(dto.Details)));
@@ -314,6 +325,7 @@ namespace MovieServices.Movies
             }
 
             await _unitOfWork.CompleteAsync();
+            await transaction.CommitAsync();
             return ServiceResult<bool>.Success(true);
         }
 
@@ -323,6 +335,7 @@ namespace MovieServices.Movies
             string? role
         )
         {
+            await using var transaction = await _unitOfWork.BeginDocumentaryTransactionAsync();
             var movie = await _unitOfWork.Movies.GetSingleForUpdateAsync(movieId);
             if (movie is null)
             {
@@ -349,6 +362,16 @@ namespace MovieServices.Movies
                 );
             }
 
+            if (DocumentaryRules.IsDocumentary(movie.Genres)
+                && movie.MovieActors.Count >= DocumentaryRules.MaximumActors)
+            {
+                return ServiceResult<MovieActorDto>.Failure(new ServiceError(
+                    ServiceErrorType.Validation,
+                    "A documentary may have at most 10 actors.",
+                    "ActorId"
+                ));
+            }
+
             var movieActor = new MovieActor
             {
                 MovieId = movieId,
@@ -359,7 +382,25 @@ namespace MovieServices.Movies
 
             movie.MovieActors.Add(movieActor);
             await _unitOfWork.CompleteAsync();
+            await transaction.CommitAsync();
             return ServiceResult<MovieActorDto>.Success(DtoMapper.MovieActorToDto(movieActor));
+        }
+
+        private static List<ServiceError> DocumentaryErrors(IEnumerable<Genre> genres, int actorCount, long? budgetMax)
+        {
+            var errors = new List<ServiceError>();
+            if (DocumentaryRules.IsDocumentary(genres))
+            {
+                if (actorCount > DocumentaryRules.MaximumActors)
+                {
+                    errors.Add(new ServiceError(ServiceErrorType.Validation, "A documentary may have at most 10 actors.", "ActorIds"));
+                }
+                if (budgetMax > DocumentaryRules.MaximumBudget)
+                {
+                    errors.Add(new ServiceError(ServiceErrorType.Validation, "A documentary budget cannot exceed 1000000 USD.", "Details.BudgetMax"));
+                }
+            }
+            return errors;
         }
 
         public async Task<ServiceResult<bool>> UpdateMovieActorRoleAsync(

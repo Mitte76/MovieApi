@@ -19,6 +19,10 @@ namespace MovieData
             });
 
             modelBuilder.Entity<Movie>().Property(x => x.Title).HasMaxLength(200);
+            modelBuilder.Entity<Movie>().Property<string>("NormalizedTitle")
+                .HasMaxLength(200)
+                .HasComputedColumnSql("LTRIM(RTRIM([Title])) COLLATE Latin1_General_100_CI_AS_SC", stored: true);
+            modelBuilder.Entity<Movie>().HasIndex("NormalizedTitle").IsUnique().HasFilter(null);
 
             modelBuilder.Entity<MovieDetails>().Property(x => x.Language).HasMaxLength(50);
 

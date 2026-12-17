@@ -64,6 +64,13 @@ namespace MovieData.Repositories
             return genres;
         }
 
+        public Task<bool> HasMoviesExceedingDocumentaryLimitsAsync(int genreId) =>
+            _context.Movies.AnyAsync(movie =>
+                movie.Genres.Any(genre => genre.Id == genreId)
+                && (movie.MovieActors.Count > DocumentaryRules.MaximumActors
+                    || (movie.Details != null && movie.Details.BudgetMax > DocumentaryRules.MaximumBudget))
+            );
+
         public void Add(Genre genre)
         {
             _context.Add(genre);

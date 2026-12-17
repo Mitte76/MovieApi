@@ -91,6 +91,7 @@ namespace MovieServices.Genres
         /// <inheritdoc />
         public async Task<ServiceResult<bool>> UpdateGenreAsync(int id, GenreCreateDto dto)
         {
+            await using var transaction = await _unitOfWork.BeginDocumentaryTransactionAsync();
             var genre = await _unitOfWork.Genres.GetSingleGenreAsync(id, true);
 
             if (genre == null)
@@ -115,8 +116,18 @@ namespace MovieServices.Genres
                 );
             }
 
+            if (DocumentaryRules.IsDocumentary(genreName)
+                && await _unitOfWork.Genres.HasMoviesExceedingDocumentaryLimitsAsync(id))
+            {
+                return ServiceResult<bool>.Failure(new ServiceError(
+                    ServiceErrorType.Validation,
+                    "The genre cannot be named Documentary while linked movies exceed documentary limits."
+                ));
+            }
+
             genre.GenreName = genreName;
             await _unitOfWork.CompleteAsync();
+            await transaction.CommitAsync();
 
             return ServiceResult<bool>.Success(true);
         }

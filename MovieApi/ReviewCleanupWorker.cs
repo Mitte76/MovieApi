@@ -8,7 +8,9 @@ namespace MovieApi
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             using var timer = new PeriodicTimer(TimeSpan.FromMinutes(10));
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            // Disposing the timer ends the wait without a cancellation exception during shutdown.
+            using var registration = stoppingToken.Register(timer.Dispose);
+            while (await timer.WaitForNextTickAsync())
             {
                 try
                 {
@@ -22,7 +24,7 @@ namespace MovieApi
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
-                    throw;
+                    break;
                 }
                 catch (Exception exception)
                 {

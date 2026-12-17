@@ -197,6 +197,12 @@ namespace MovieApi.Controllers.v2
                 );
             }
 
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.Validation } validationError)
+            {
+                ModelState.AddModelError(validationError.PropertyName!, validationError.Message);
+                return ValidationProblem(ModelState);
+            }
+
             throw new InvalidOperationException("Unexpected result when linking actor to movie.");
         }
 

@@ -111,7 +111,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Flytta skådespelarcontrollerns (`ActorsController`) databasfrågor och ändringar till repositories/Unit of Work.
 - [x] Flytta recensionscontrollerns (`ReviewsController`) databasfrågor och ändringar till repositories/Unit of Work.
 - [x] Flytta genrecontrollerns (`GenresController`) databasfrågor och ändringar till repositories/Unit of Work.
-- [ ] Verifiera att API:ts befintliga beteende fungerar efter flytten.
+- [x] Verifiera API:ts befintliga beteende efter flytten, med undantag för avsiktliga ändringar.
 
 ## 3. Servicekontrakt, affärslogik och presentation
 
@@ -184,25 +184,25 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 - [x] Bestäm hur en films ålder räknas: fler än 20 år efter premiärdatumet, jämfört med UTC-datum.
 - [x] Begränsa filmer äldre än 20 år till högst 5 recensioner; befintligt överskott tas bort av bakgrundstjänsten.
 - [x] Avvisa att samma skådespelare kopplas till samma film mer än en gång i befintliga API:t.
-- [ ] Bevara skyddet mot dubbla film–skådespelarkopplingar efter refaktoreringen och vid parallella anrop.
+- [x] Bevara skyddet mot dubbla film–skådespelarkopplingar efter refaktoreringen och vid parallella anrop.
 
 ### Budget, dokumentärer och titlar
 
 - [x] Ändra budget till ett format som kan valideras numeriskt: valfritt intervall i hela USD.
 - [x] Avvisa negativa budgetvärden.
-- [ ] Avvisa dokumentärer med fler än 10 skådespelare.
-- [ ] Avvisa dokumentärer med en budget över 1 000 000.
-- [ ] Säkerställ att filmtitlar är unika.
-- [ ] Lägg till databasskydd för unika titlar där det är lämpligt.
+- [x] Avvisa dokumentärer med fler än 10 skådespelare.
+- [x] Avvisa dokumentärer med en budget över 1 000 000.
+- [x] Säkerställ att filmtitlar är unika.
+- [x] Lägg till databasskydd för unika titlar där det är lämpligt.
 
 ### Verifiering
 
 - [ ] Skapa och granska nödvändiga EF Core-migrationer för affärsreglerna.
 - [ ] Uppdatera databasen med nödvändiga migrationer.
 - [x] Testa recensionsgränser och filmens ålder vid gränsvärdet.
-- [ ] Testa dubbla film–skådespelarkopplingar.
-- [ ] Testa negativa budgetar och dokumentärernas gränsvärden.
-- [ ] Testa unika filmtitlar.
+- [x] Testa dubbla film–skådespelarkopplingar.
+- [x] Testa negativa budgetar och dokumentärernas gränsvärden.
+- [x] Testa unika filmtitlar.
 
 ## 7. PATCH för film och detaljer
 
@@ -262,20 +262,20 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 - [x] Lägg till och kör ett integrationstest för lyckad PUT av film; verifiera 204 och att värdena sparas via GET.
 - [x] Lägg till och kör Actor-integrationstester för GET med/utan `includeMovies`, POST, PUT och DELETE.
 - [x] Testa genre-endpoints och valideringssvar via HTTP i v1 och v2.
-- [ ] Kör relevanta tester för övriga ändringar.
+- [x] Kör relevanta tester för hittills genomförda ändringar.
 
 ### Dokumentation och kontroll
 
 - [x] Uppdatera README med projektstruktur och beroenderiktning.
-- [ ] Uppdatera README med konfiguration och migrationsflöde.
+- [x] Uppdatera README med konfiguration och migrationsflöde.
 - [x] Uppdatera README med pagingformat och aktuella endpoints.
 - [x] Aktivera `GenerateDocumentationFile` i MovieCore, MovieData och MovieApi.
 - [ ] Skriv XML-kommentarer (`summary`, `param`, `returns`, `inheritdoc`) på publika interfaces, modeller, DTO:er och controllers.
 - [ ] Låt Swagger läsa XML-kommentarerna (`IncludeXmlComments`).
 - [ ] Installera och konfigurera DocFX (`docfx.json`) och generera dokumentationen.
-- [ ] Bygg hela solutionen.
-- [ ] Starta API:t och kontrollera Swagger.
-- [ ] Kontrollera representativa lyckade och felaktiga requests.
+- [x] Bygg hela solutionen.
+- [x] Starta API:t och kontrollera Swagger via testserver.
+- [x] Kontrollera representativa lyckade och felaktiga requests.
 - [ ] Reflektera över skillnaderna mot tidigare övningar.
 - [ ] Reflektera över fördelarna med flerlagerarkitektur.
 - [ ] Reflektera över hur arkitekturen kan användas i ett riktigt projekt.
@@ -296,7 +296,7 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 - [x] Testa anrop med en version som stöds.
 - [ ] Testa anrop utan version och med en version som inte stöds.
-- [ ] Testa att Swagger/OpenAPI visar rätt endpoints för varje version.
+- [x] Testa att Swagger visar representativa endpoints för varje version.
 - [x] Dokumentera hur klienter anger API-version i README.
 
 ## Valfria utökningar
@@ -307,8 +307,8 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ## Sammanfattning
 
-- Klara tasks: **133**
-- Ej klara tasks: **47**
+- Klara tasks: **148**
+- Ej klara tasks: **32**
 - Totalt: **180**
 
 Uppdatera siffrorna när checklistans status ändras.

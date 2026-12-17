@@ -19,6 +19,11 @@ namespace MovieData.Repositories
             return _context.Movies.AnyAsync(movie => movie.Id == id);
         }
 
+        public Task<bool> AnyWithTitleAsync(string title, int? excludeMovieId = null) =>
+            _context.Movies.AnyAsync(movie =>
+                EF.Property<string>(movie, "NormalizedTitle") == title.Trim(' ')
+                && (!excludeMovieId.HasValue || movie.Id != excludeMovieId.Value));
+
         public async Task<IEnumerable<Movie>> GetAllAsync()
         {
             return await _context.Movies.ToListAsync();

@@ -7,6 +7,7 @@
         IActorRepository Actors { get; }
         IReviewRepository Reviews { get; }
         Task<IMovieReviewTransaction> BeginMovieReviewTransactionAsync(int movieId);
+        Task<IDocumentaryTransaction> BeginDocumentaryTransactionAsync();
         Task CompleteAsync();
     }
 }

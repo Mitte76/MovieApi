@@ -93,6 +93,12 @@ namespace MovieData.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("NormalizedTitle")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasComputedColumnSql("LTRIM(RTRIM([Title])) COLLATE Latin1_General_100_CI_AS_SC", true);
+
                     b.Property<DateOnly>("ReleaseDate")
                         .HasColumnType("date");
 
@@ -102,6 +108,9 @@ namespace MovieData.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NormalizedTitle")
+                        .IsUnique();
 
                     b.ToTable("Movies");
                 });

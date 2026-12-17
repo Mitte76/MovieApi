@@ -133,7 +133,9 @@ public class BudgetRangeTests
 
             await context.Database.ExecuteSqlRawAsync("UPDATE [MovieDetails] SET [Budget] = '' WHERE [Budget] = 'unknown'", token);
             await migrator.MigrateAsync(BudgetMigration, token);
-            var details = await context.Movies.AsNoTracking().Include(movie => movie.Details).ToDictionaryAsync(movie => movie.Title, token);
+            var details = await context.Movies.AsNoTracking()
+                .Select(movie => new { movie.Id, movie.Title, movie.Details })
+                .ToDictionaryAsync(movie => movie.Title, token);
             Assert.Equal((1_200_000L, 3_000_000L), (details["A"].Details!.BudgetMin, details["A"].Details!.BudgetMax));
             Assert.Equal((4_000_000L, 4_000_000L), (details["B"].Details!.BudgetMin, details["B"].Details!.BudgetMax));
             Assert.Equal((123L, 123L), (details["C"].Details!.BudgetMin, details["C"].Details!.BudgetMax));

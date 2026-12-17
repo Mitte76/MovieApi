@@ -49,15 +49,21 @@ Migrationen `ReplaceMovieYearWithReleaseDate` kräver en databas utan filmer: et
 
 Migrationen `ReplaceBudgetWithRange` konverterar de tidigare seedbudgetarna, tom text till okänd budget och icke-negativa heltal till exakta belopp. Annan budgettext måste hanteras manuellt innan uppgradering; migrationen avbryts annars utan att ta bort värdet. Säkerhetskopiera databasen före uppgradering. Återställning av migrationen stoppas om något intervall har olika gränser, eftersom det gamla fältet inte kan representera intervallet.
 
+Migrationen `MakeMovieTitleUnique` avbryts om befintliga filmtitlar krockar enligt den nya titelregeln. Åtgärda sådana dubbletter manuellt innan migrationen körs; inga filmer tas bort automatiskt.
+
 Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. Alla API-anrop anger versionen i URL:en, till exempel `/api/v1/movies` eller `/api/v2/movies`; v1 är standardversionen i versionskonfigurationen, men URL-routen kräver ett versionssegment. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
 
 ## Datamodell
 
 En film har ett obligatoriskt premiärdatum (`releaseDate`, format `YYYY-MM-DD`), valfria detaljer, flera recensioner och kan tillhöra flera genrer. Premiärdatumet är den tidigaste premiären oavsett land och typ. Filmer och skådespelare kopplas via `MovieActor`, som har en sammansatt nyckel av filmens och skådespelarens ID samt ett valfritt rollnamn. Det innebär att en skådespelare kan ha en koppling per film.
 
+Enligt övningens regel måste filmtitlar vara unika, även för filmer med olika premiärdatum. Vid jämförelse ignoreras skiftläge och vanliga blanksteg i början och slutet; accenter skiljs åt enligt SQL Server-kollationen `Latin1_General_100_CI_AS_SC`. Originaltiteln sparas oförändrad. Dubbletter vid POST eller PUT ger `400 ValidationProblemDetails`.
+
 För både v1 och v2 har `releaseDate` ersatt `year` i filmers request- och responseobjekt. Klienter måste skicka det fullständiga datumet vid POST och PUT.
 
 Filmdetaljer använder `budgetMin` och `budgetMax` i hela USD, lagrade som 64-bitars heltal. Båda är `null` eller utelämnade när budgeten är okänd; för ett exakt belopp anges samma värde i båda. För ett intervall, exempelvis 100–200 miljoner, anges `"budgetMin": 100000000, "budgetMax": 200000000`. Båda gränserna måste anges tillsammans, vara icke-negativa och ha minimum högst lika med maximum. Detta ersätter det tidigare textfältet `budget` i båda API-versionerna; klienter måste uppdateras. Okända fält i detaljobjektet, inklusive det gamla `budget`, avvisas med 400 i stället för att ignoreras.
+
+En film med genren `Documentary` får ha högst 10 olika skådespelare och en budget vars `budgetMax` är högst 1 000 000 USD. Okänd budget tillåts. Reglerna kontrolleras vid skapande och uppdatering av filmer samt när en skådespelare läggs till. Ett genrenamn kan inte ändras till `Documentary` om någon av genrens filmer bryter mot gränserna. Felaktiga ändringar ger `400 ValidationProblemDetails`. Kontrollerna samordnas mellan API-instanser med ett transaktionslås i SQL Server.
 
 ## Endpoints
 

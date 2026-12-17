@@ -19,8 +19,10 @@ internal sealed class ServiceTestUnitOfWork : IUnitOfWork
 
     public Task<IMovieReviewTransaction> BeginMovieReviewTransactionAsync(int movieId) =>
         Task.FromResult<IMovieReviewTransaction>(new TestTransaction());
+    public Task<IDocumentaryTransaction> BeginDocumentaryTransactionAsync() =>
+        Task.FromResult<IDocumentaryTransaction>(new TestTransaction());
 
-    private sealed class TestTransaction : IMovieReviewTransaction
+    private sealed class TestTransaction : IMovieReviewTransaction, IDocumentaryTransaction
     {
         public Task CommitAsync() => Task.CompletedTask;
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -97,6 +99,10 @@ internal sealed class TestMovieRepository : IMovieRepository
 
     public Task<bool> AnyAsync(int id) =>
         Exists.HasValue ? Task.FromResult(Exists.Value) : throw new NotSupportedException();
+
+    public Task<bool> AnyWithTitleAsync(string title, int? excludeMovieId = null) =>
+        Task.FromResult(Items.Any(movie => movie.Id != excludeMovieId
+            && string.Equals(movie.Title.Trim(' '), title.Trim(' '), StringComparison.OrdinalIgnoreCase)));
 
     public void Update(Movie movie) => throw new NotSupportedException();
 
@@ -238,6 +244,11 @@ internal sealed class TestGenreRepository : IGenreRepository
     }
 
     public void Remove(Genre genre) => Removed = genre;
+
+    public Task<bool> HasMoviesExceedingDocumentaryLimitsAsync(int genreId) =>
+        Task.FromResult(Single?.Id == genreId && Single.Movies.Any(movie =>
+            movie.MovieActors.Count > DocumentaryRules.MaximumActors
+            || movie.Details?.BudgetMax > DocumentaryRules.MaximumBudget));
 
     public Task<bool> AnyWithNameAsync(string genreName, int? excludeGenreId = null) =>
         Task.FromResult(

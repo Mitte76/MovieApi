@@ -55,6 +55,9 @@ namespace MovieCore.DomainContracts
         /// <returns>True if the movie exists; otherwise, false.</returns>
         Task<bool> AnyAsync(int id);
 
+        /// <summary>Checks whether another movie has the same normalized title.</summary>
+        Task<bool> AnyWithTitleAsync(string title, int? excludeMovieId = null);
+
         /// <summary>
         /// Adds a movie to the repository.
         /// </summary>
