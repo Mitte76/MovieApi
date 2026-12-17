@@ -1,6 +1,17 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path="Beskrivning_Övningar/Föreläsning - API - Dokumentation.pdf" />
+    <File Path="Beskrivning_Övningar/Föreläsning API-Versioning.pdf" />
+    <File Path="Beskrivning_Övningar/Program.cs WebAPI_Versioning.txt" />
+    <File Path="Beskrivning_Övningar/Övning 5 MovieAPI Fortsättningen.pdf" />
+    <File Path="PROJECT_TASKS.md" />
     <File Path="README.md" />
   </Folder>
   <Project Path="MovieApi/MovieApi.csproj" />
+  <Project Path="MovieApiTests/MovieApiTests.csproj" Id="8e977deb-3f45-4863-9314-17aacbc1c7c2" />
+  <Project Path="MovieCore/MovieCore.csproj" Id="444be942-6d9b-46fe-827d-de5c07ed479c" />
+  <Project Path="MovieData/MovieData.csproj" Id="66587e6c-81ed-488f-83c7-5593d70a159e" />
+  <Project Path="MoviePresentation/MoviePresentation.csproj" Id="a4665c90-0d11-43df-b0fc-9e2d15e6cc40" />
+  <Project Path="MovieServiceContracts/MovieServiceContracts.csproj" Id="6a8b5161-58ed-4753-9788-32ac7e3cdf63" />
+  <Project Path="MovieServices/MovieServices.csproj" Id="eb764a76-6c95-4eab-9203-fc9f1d3fd9fb" />
 </Solution>

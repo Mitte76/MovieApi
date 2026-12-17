@@ -349,6 +349,7 @@ ASALocalRun/
 
 # Local History for Visual Studio
 .localhistory/
+.vshistory/
 
 # BeatPulse healthcheck temp database
 healthchecksdb
@@ -358,6 +359,10 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# DocFX generated metadata and site
+/docs/api/
+/docs/_site/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd

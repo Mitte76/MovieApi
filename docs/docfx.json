@@ -1,0 +1,30 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "..",
+          "files": [
+            "MovieApi/MovieApi.csproj",
+            "MovieCore/MovieCore.csproj",
+            "MovieData/MovieData.csproj",
+            "MoviePresentation/MoviePresentation.csproj",
+            "MovieServiceContracts/MovieServiceContracts.csproj",
+            "MovieServices/MovieServices.csproj"
+          ]
+        }
+      ],
+      "dest": "api"
+    }
+  ],
+  "build": {
+    "content": [
+      { "files": ["index.md", "toc.yml", "api/**.yml"] },
+      { "src": "..", "files": ["README.md", "PROJECT_TASKS.md"] }
+    ],
+    "dest": "_site",
+    "globalMetadata": {
+      "_appTitle": "Movie API"
+    }
+  }
+}
