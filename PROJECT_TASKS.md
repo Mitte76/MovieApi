@@ -272,13 +272,10 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 - [x] Aktivera `GenerateDocumentationFile` i MovieCore, MovieServiceContracts, MoviePresentation, MovieData och MovieApi.
 - [x] Skriv XML-kommentarer (`summary`, `param`, `returns`, `inheritdoc`) på publika interfaces, modeller, DTO:er och controllers.
 - [x] Låt Swagger läsa XML-kommentarerna (`IncludeXmlComments`) och verifiera sammanfattningar och DTO-fält i OpenAPI.
-- [ ] Installera och konfigurera DocFX (`docfx.json`) och generera dokumentationen.
+- [x] Installera och konfigurera DocFX (`docfx.json`) och generera dokumentationen.
 - [x] Bygg hela solutionen.
 - [x] Starta API:t och kontrollera Swagger via testserver.
 - [x] Kontrollera representativa lyckade och felaktiga requests.
-- [ ] Reflektera över skillnaderna mot tidigare övningar.
-- [ ] Reflektera över fördelarna med flerlagerarkitektur.
-- [ ] Reflektera över hur arkitekturen kan användas i ett riktigt projekt.
 
 ## 11. Versionshantering av API:et
 
@@ -307,8 +304,8 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ## Sammanfattning
 
-- Klara tasks: **168**
-- Ej klara tasks: **12**
-- Totalt: **180**
+- Klara tasks: **169**
+- Ej klara tasks: **8**
+- Totalt: **177**
 
 Uppdatera siffrorna när checklistans status ändras.

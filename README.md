@@ -55,6 +55,19 @@ Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på
 
 Publika kontrakt, modeller, DTO:er och controller-actions har XML-dokumentation. Swagger läser XML-filerna från `MovieCore` och `MoviePresentation`, så sammanfattningar och DTO-fältbeskrivningar visas i OpenAPI-dokumenten.
 
+### Kodreferens med DocFX
+
+Utöver Swagger kan DocFX generera en dokumentationswebbplats med projektguiden och en kodreferens för produktionsprojekten. Kör från projektets rotmapp:
+
+```powershell
+dotnet tool restore
+dotnet restore MovieApi.slnx
+dotnet docfx docs\docfx.json
+dotnet docfx serve docs\_site --hostname localhost --port 8080
+```
+
+Öppna `http://localhost:8080` och avsluta servern med Ctrl+C. DocFX är ett lokalt .NET-verktyg vars version anges i `dotnet-tools.json`. Genererade filer i `docs\api` och `docs\_site` versionshanteras inte; bygg om dokumentationen efter ändringar. Swagger används fortfarande för att utforska och testa HTTP-endpoints.
+
 ## Datamodell
 
 En film har ett obligatoriskt premiärdatum (`releaseDate`, format `YYYY-MM-DD`), valfria detaljer, flera recensioner och kan tillhöra flera genrer. Premiärdatumet är den tidigaste premiären oavsett land och typ. Filmer och skådespelare kopplas via `MovieActor`, som har en sammansatt nyckel av filmens och skådespelarens ID samt ett valfritt rollnamn. Det innebär att en skådespelare kan ha en koppling per film.
