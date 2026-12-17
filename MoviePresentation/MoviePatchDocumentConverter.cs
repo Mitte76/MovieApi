@@ -5,8 +5,10 @@ using MovieCore.DTOs.Update;
 
 namespace MovieApi
 {
+    /// <summary>Converts JSON Patch arrays for movie update requests.</summary>
     public sealed class MoviePatchDocumentConverter : JsonConverter<JsonPatchDocument<PatchMovieDto>>
     {
+        /// <inheritdoc />
         public override JsonPatchDocument<PatchMovieDto>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             using var document = JsonDocument.ParseValue(ref reader);
@@ -32,6 +34,7 @@ namespace MovieApi
             return JsonSerializer.Deserialize<JsonPatchDocument<PatchMovieDto>>(document.RootElement, WithoutThisConverter(options));
         }
 
+        /// <inheritdoc />
         public override void Write(Utf8JsonWriter writer, JsonPatchDocument<PatchMovieDto> value, JsonSerializerOptions options) =>
             JsonSerializer.Serialize(writer, value, WithoutThisConverter(options));
 

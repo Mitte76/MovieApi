@@ -1,8 +1,11 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path="Beskrivning_Övningar/Föreläsning - API - Dokumentation.pdf" />
+    <File Path="Beskrivning_Övningar/Föreläsning API-Versioning.pdf" />
+    <File Path="Beskrivning_Övningar/Program.cs WebAPI_Versioning.txt" />
+    <File Path="Beskrivning_Övningar/Övning 5 MovieAPI Fortsättningen.pdf" />
     <File Path="PROJECT_TASKS.md" />
     <File Path="README.md" />
-    <File Path="Övning 5 MovieAPI Fortsättningen.pdf" />
   </Folder>
   <Project Path="MovieApi/MovieApi.csproj" />
   <Project Path="MovieApiTests/MovieApiTests.csproj" Id="8e977deb-3f45-4863-9314-17aacbc1c7c2" />

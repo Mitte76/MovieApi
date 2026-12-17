@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MovieCore.DTOs.Create;
 using MovieCore.DTOs.Query;
 using MovieCore.DTOs.Read;
 using MovieCore.Models;
@@ -11,6 +12,86 @@ namespace MovieApiTests;
 
 public class MovieReviewsHttpTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task PostMovieReview_UsesRouteMovieAndReturnsCreatedReview(int version)
+    {
+        var connectionString = TestDatabase.CreateConnectionString();
+        var token = TestContext.Current.CancellationToken;
+
+        try
+        {
+            await TestDatabase.CreateTestDatabaseAsync(connectionString);
+            using var factory = TestApiFactory.CreateFactory(connectionString);
+            using var client = factory.CreateClient();
+            var options = new DbContextOptionsBuilder<MovieApiContext>()
+                .UseSqlServer(connectionString)
+                .Options;
+            await using var context = new MovieApiContext(options);
+            var routeMovie = new Movie
+            {
+                Title = "Movie review route target",
+                Duration = "90",
+                ReleaseDate = new DateOnly(2020, 1, 1),
+            };
+            var otherMovie = new Movie
+            {
+                Title = "Movie review body decoy",
+                Duration = "90",
+                ReleaseDate = new DateOnly(2020, 1, 1),
+            };
+            context.Movies.AddRange(routeMovie, otherMovie);
+            await context.SaveChangesAsync(token);
+
+            var response = await client.PostAsJsonAsync(
+                $"/api/v{version}/movies/{routeMovie.Id}/reviews",
+                new MovieReviewCreateDto
+                {
+                    Rating = 5,
+                    ReviewerName = "Route Reviewer",
+                    Comment = "Created for the route movie",
+                },
+                token
+            );
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var created = await response.Content.ReadFromJsonAsync<ReviewDto>(token);
+            Assert.NotNull(created);
+            Assert.Equal((5, "Route Reviewer", "Created for the route movie"),
+                (created.Rating, created.ReviewerName, created.Comment));
+            Assert.NotNull(response.Headers.Location);
+            Assert.EndsWith($"/api/v{version}/reviews/{created.Id}",
+                response.Headers.Location.ToString(), StringComparison.OrdinalIgnoreCase);
+
+            var savedReview = await context.Reviews.AsNoTracking()
+                .SingleAsync(review => review.Id == created.Id, token);
+            Assert.Equal(routeMovie.Id, savedReview.MovieId);
+            Assert.NotEqual(otherMovie.Id, savedReview.MovieId);
+
+            using var missingMovie = await client.PostAsJsonAsync(
+                $"/api/v{version}/movies/{int.MaxValue}/reviews",
+                new MovieReviewCreateDto
+                {
+                    Rating = 4,
+                    ReviewerName = "Reviewer",
+                    Comment = "Missing movie",
+                },
+                token
+            );
+            Assert.Equal(HttpStatusCode.NotFound, missingMovie.StatusCode);
+            Assert.Equal("application/problem+json", missingMovie.Content.Headers.ContentType?.MediaType);
+            var problem = await missingMovie.Content.ReadFromJsonAsync<ProblemDetails>(token);
+            Assert.NotNull(problem);
+            Assert.Equal((int)HttpStatusCode.NotFound, problem.Status);
+            Assert.Equal($"Ingen film hittades med id {int.MaxValue}.", problem.Detail);
+        }
+        finally
+        {
+            await TestDatabase.DeleteTestDatabaseAsync(connectionString);
+        }
+    }
+
     [Fact]
     public async Task GetMovieReviews_FiltersByMovieAndPagesInVersion2()
     {

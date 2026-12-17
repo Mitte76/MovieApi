@@ -8,11 +8,11 @@ Målet är att refaktorera Movie API till en Clean Architecture med tydligt sepa
 
 | Projekt | Lager och ansvar |
 | --- | --- |
-| `MovieApi` (uppgiftens `Movie.API`) | Composition root och API-värd: uppstart, konfiguration, DI-registrering av AutoMapper, `IServiceManager` och övriga services, samt request pipeline/middleware. Projektet finns redan. |
+| `MovieApi` (uppgiftens `Movie.API`) | Composition root och API-värd: uppstart, konfiguration, DI-registrering av `IServiceManager` och övriga services, samt request pipeline/middleware. Projektet finns redan. |
 | `MovieCore` (uppgiftens `Movie.Core`) | Kärna: entiteter, DTO:er samt repository- och Unit of Work-kontrakt. |
-| `MovieData` (uppgiftens `Movie.Data`) | Infrastruktur: EF Core, databas, migrationer, seedning, repositories/Unit of Work och AutoMapper-profiler. |
+| `MovieData` (uppgiftens `Movie.Data`) | Infrastruktur: EF Core, databas, migrationer, seedning och repositories/Unit of Work. |
 | `MovieServiceContracts` (uppgiftens `Movie.Service.Contracts`) | Applikationsgränssnitt: servicekontrakt och `IServiceManager`. |
-| `MovieServices` (uppgiftens `Movie.Services`) | Applikationslogik: implementerar servicekontrakten, använder `IUnitOfWork` och tillämpar affärsregler. |
+| `MovieServices` (uppgiftens `Movie.Services`) | Applikationslogik: implementerar servicekontrakten, använder `IUnitOfWork`, tillämpar affärsregler och mappar manuellt mellan entiteter och DTO:er. |
 | `MoviePresentation` (uppgiftens `Movie.Presentation`) | Presentation: controllers och HTTP-endpoints; anropar services via `IServiceManager`. |
 
 Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; alternativ 2 tar bort punkten, inte API-lagrets ansvar eller `Movie`-prefixet. Uppgiften introducerar projekten stegvis: först `MovieApi`, `MovieCore` och `MovieData` (del 1–3), därefter service- och presentationslagren (del 4 och 8–9). Det är arbetsordningen i uppgiften, inte separata alternativ till Clean Architecture.
@@ -138,7 +138,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Uppdatera genrecontrollrarna (v1 och v2) att använda `IServiceManager`.
 - [x] Kontrollera att inga controllers använder `DbContext`, repositories, `IUnitOfWork` eller AutoMapper.
 - [x] Registrera `IServiceManager` och services i `MovieApi`.
-- [ ] Registrera eventuell AutoMapper-konfiguration i `MovieApi`.
+- [x] Välj manuell mappning i servicelagret i stället för AutoMapper; ingen AutoMapper-registrering behövs.
 - [x] Verifiera befintliga routes och beteenden efter flytten, utom där uppgiften uttryckligen ändrar dem.
 
 ## 4. Paging och metadata
@@ -197,7 +197,7 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ### Verifiering
 
-- [ ] Skapa och granska nödvändiga EF Core-migrationer för affärsreglerna.
+- [x] Skapa och granska nödvändiga EF Core-migrationer för affärsreglerna.
 - [x] Uppdatera databasen med nödvändiga migrationer.
 - [x] Testa recensionsgränser och filmens ålder vid gränsvärdet.
 - [x] Testa dubbla film–skådespelarkopplingar.
@@ -246,10 +246,10 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 ### Recensioner
 
 - [x] Lägg till `GET /api/movies/{movieId}/reviews`.
-- [ ] Lägg till `POST /api/movies/{movieId}/reviews` med filmens ID från routen.
+- [x] Lägg till `POST /api/movies/{movieId}/reviews` med filmens ID från routen.
 - [x] Bestäm om en recension får flyttas till en annan film vid uppdatering: filmkopplingen ingår inte i uppdateringen.
 - [x] Tillämpa beslutet konsekvent i service och API.
-- [ ] Testa filmbundna recensionsendpoints.
+- [x] Testa filmbundna recensionsendpoints.
 
 ## 10. Tester, dokumentation och slutkontroll
 
@@ -258,7 +258,7 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 - [x] Skapa testprojektet `MovieApiTests` med xUnit v3.
 - [x] Koppla testprojektet till solutionen och referera till `MovieApi`.
 - [x] Implementera minst tre enhetstester för servicelagret.
-- [ ] Testa paging, genrekrav, affärsregler, PATCH och felhantering utöver minimikravet.
+- [x] Testa paging i v2, beslutat genrebeteende, affärsregler, PATCH och felhantering utöver minimikravet.
 - [x] Lägg till och kör ett integrationstest för lyckad PUT av film; verifiera 204 och att värdena sparas via GET.
 - [x] Lägg till och kör Actor-integrationstester för GET med/utan `includeMovies`, POST, PUT och DELETE.
 - [x] Testa genre-endpoints och valideringssvar via HTTP i v1 och v2.
@@ -269,9 +269,9 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 - [x] Uppdatera README med projektstruktur och beroenderiktning.
 - [x] Uppdatera README med konfiguration och migrationsflöde.
 - [x] Uppdatera README med pagingformat och aktuella endpoints.
-- [x] Aktivera `GenerateDocumentationFile` i MovieCore, MovieData och MovieApi.
-- [ ] Skriv XML-kommentarer (`summary`, `param`, `returns`, `inheritdoc`) på publika interfaces, modeller, DTO:er och controllers.
-- [ ] Låt Swagger läsa XML-kommentarerna (`IncludeXmlComments`).
+- [x] Aktivera `GenerateDocumentationFile` i MovieCore, MovieServiceContracts, MoviePresentation, MovieData och MovieApi.
+- [x] Skriv XML-kommentarer (`summary`, `param`, `returns`, `inheritdoc`) på publika interfaces, modeller, DTO:er och controllers.
+- [x] Låt Swagger läsa XML-kommentarerna (`IncludeXmlComments`) och verifiera sammanfattningar och DTO-fält i OpenAPI.
 - [ ] Installera och konfigurera DocFX (`docfx.json`) och generera dokumentationen.
 - [x] Bygg hela solutionen.
 - [x] Starta API:t och kontrollera Swagger via testserver.
@@ -286,7 +286,7 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 - [x] Bestäm hur API-version anges: URL-segment.
 - [x] Ange standardversion 1.0 i konfigurationen.
-- [ ] Verifiera och dokumentera hur anrop utan versionssegment hanteras.
+- [x] Verifiera och dokumentera hur anrop utan versionssegment hanteras.
 - [x] Konfigurera API-versionshantering i `MovieApi`.
 - [x] Ange versioner för befintliga endpoints (v1 och v2 finns).
 - [x] Kontrollera versionsrouten med ett anrop till v1-endpointen.
@@ -295,7 +295,7 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 ### Verifiering och dokumentation
 
 - [x] Testa anrop med en version som stöds.
-- [ ] Testa anrop utan version och med en version som inte stöds.
+- [x] Testa anrop utan version och med en version som inte stöds.
 - [x] Testa att Swagger visar representativa endpoints för varje version.
 - [x] Dokumentera hur klienter anger API-version i README.
 
@@ -307,8 +307,8 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 
 ## Sammanfattning
 
-- Klara tasks: **159**
-- Ej klara tasks: **21**
+- Klara tasks: **168**
+- Ej klara tasks: **12**
 - Totalt: **180**
 
 Uppdatera siffrorna när checklistans status ändras.

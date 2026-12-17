@@ -45,22 +45,27 @@ namespace MovieApi
 
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
-            builder.Services.AddSwaggerGen(options => options.MapType<JsonPatchDocument<PatchMovieDto>>(() => new OpenApiSchema
+            builder.Services.AddSwaggerGen(options =>
             {
-                Type = JsonSchemaType.Array,
-                Items = new OpenApiSchema
+                options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "MovieCore.xml"));
+                options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "MoviePresentation.xml"));
+                options.MapType<JsonPatchDocument<PatchMovieDto>>(() => new OpenApiSchema
                 {
-                    Type = JsonSchemaType.Object,
-                    Required = new HashSet<string> { "op", "path" },
-                    Properties = new Dictionary<string, IOpenApiSchema>
+                    Type = JsonSchemaType.Array,
+                    Items = new OpenApiSchema
                     {
-                        ["op"] = new OpenApiSchema { Type = JsonSchemaType.String },
-                        ["path"] = new OpenApiSchema { Type = JsonSchemaType.String },
-                        ["from"] = new OpenApiSchema { Type = JsonSchemaType.String },
-                        ["value"] = new OpenApiSchema(),
+                        Type = JsonSchemaType.Object,
+                        Required = new HashSet<string> { "op", "path" },
+                        Properties = new Dictionary<string, IOpenApiSchema>
+                        {
+                            ["op"] = new OpenApiSchema { Type = JsonSchemaType.String },
+                            ["path"] = new OpenApiSchema { Type = JsonSchemaType.String },
+                            ["from"] = new OpenApiSchema { Type = JsonSchemaType.String },
+                            ["value"] = new OpenApiSchema(),
+                        },
                     },
-                },
-            }));
+                });
+            });
             builder
                 .Services.AddOptions<SwaggerGenOptions>()
                 .Configure<IApiVersionDescriptionProvider>(

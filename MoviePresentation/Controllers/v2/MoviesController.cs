@@ -68,6 +68,49 @@ namespace MovieApi.Controllers.v2
                 : Ok(reviews);
         }
 
+        /// <summary>Creates a review for a movie, taking the movie ID from the route.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="dto">The review rating, reviewer name, and comment.</param>
+        /// <returns>The created review, or a not-found or validation response.</returns>
+        [HttpPost("{movieId:int}/reviews")]
+        public async Task<ActionResult<ReviewDto>> PostMovieReview(int movieId, MovieReviewCreateDto dto)
+        {
+            var result = await _serviceManager.Reviews.CreateReviewAsync(new ReviewCreateDto
+            {
+                MovieId = movieId,
+                Rating = dto.Rating,
+                ReviewerName = dto.ReviewerName,
+                Comment = dto.Comment,
+            });
+
+            if (result.IsSuccess && result.Value is ReviewDto review)
+            {
+                return CreatedAtAction(
+                    nameof(ReviewsController.GetReview),
+                    "Reviews",
+                    new { version = RouteData.Values["version"], id = review.Id },
+                    review
+                );
+            }
+
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.NotFound } notFoundError)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Resource not found",
+                    detail: notFoundError.Message
+                );
+            }
+
+            if (!result.IsSuccess && result.Error is { Type: ServiceErrorType.Validation } validationError)
+            {
+                ModelState.AddModelError(validationError.PropertyName!, validationError.Message);
+                return ValidationProblem(ModelState);
+            }
+
+            throw new InvalidOperationException("Unexpected result when creating a movie review.");
+        }
+
         /// <summary>Gets a movie with its related data.</summary>
         /// <param name="id">The movie ID.</param>
         /// <returns>The movie, or a not-found response.</returns>

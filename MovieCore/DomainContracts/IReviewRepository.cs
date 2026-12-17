@@ -22,13 +22,30 @@ namespace MovieCore.DomainContracts
         Task<PagedResult<Review>> GetAllPagedAsync(PagingParameters paging);
 
         /// <summary>Gets reviews belonging to one movie, ordered by ID.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <returns>The movie's reviews.</returns>
         Task<IEnumerable<Review>> GetForMovieAsync(int movieId);
 
         /// <summary>Gets a page of reviews belonging to one movie.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="paging">The requested page and page size.</param>
+        /// <returns>The reviews and paging metadata.</returns>
         Task<PagedResult<Review>> GetForMoviePagedAsync(int movieId, PagingParameters paging);
 
+        /// <summary>Counts reviews for a movie.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <returns>The number of reviews for the movie.</returns>
         Task<int> CountForMovieAsync(int movieId);
+
+        /// <summary>Gets movie IDs having more reviews than the specified count.</summary>
+        /// <param name="count">The review count threshold.</param>
+        /// <returns>IDs of movies exceeding the threshold.</returns>
         Task<IReadOnlyList<int>> GetMovieIdsWithMoreThanAsync(int count);
+
+        /// <summary>Gets reviews exceeding a movie's allowed review limit.</summary>
+        /// <param name="movieId">The movie ID.</param>
+        /// <param name="limit">The maximum number of reviews to retain.</param>
+        /// <returns>The excess reviews.</returns>
         Task<IReadOnlyList<Review>> GetExcessForMovieAsync(int movieId, int limit);
 
         /// <summary>

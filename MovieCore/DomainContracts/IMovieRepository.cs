@@ -56,6 +56,9 @@ namespace MovieCore.DomainContracts
         Task<bool> AnyAsync(int id);
 
         /// <summary>Checks whether another movie has the same normalized title.</summary>
+        /// <param name="title">The title to compare.</param>
+        /// <param name="excludeMovieId">An optional movie ID to exclude from the check.</param>
+        /// <returns>True if another movie has the title; otherwise, false.</returns>
         Task<bool> AnyWithTitleAsync(string title, int? excludeMovieId = null);
 
         /// <summary>

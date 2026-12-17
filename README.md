@@ -47,11 +47,13 @@ Migrationer körs **inte** automatiskt vid appstart. Appen kör däremot seednin
 
 Migrationen `ReplaceMovieYearWithReleaseDate` kräver en databas utan filmer: ett år räcker inte för att avgöra det riktiga premiärdatumet. Säkerhetskopiera befintliga data och hantera dem separat innan en befintlig databas uppdateras; migrationen avbryts om filmer finns. Även återställning av migrationen kräver en databas utan filmer för att undvika att datum går förlorade. För en ny tom utvecklingsdatabas skapas filmexemplen med sina premiärdatum av seedningen vid appstart.
 
-Migrationen `ReplaceBudgetWithRange` konverterar de tidigare seedbudgetarna, tom text till okänd budget och icke-negativa heltal till exakta belopp. Annan budgettext måste hanteras manuellt innan uppgradering; migrationen avbryts annars utan att ta bort värdet. Säkerhetskopiera databasen före uppgradering. Återställning av migrationen stoppas om något intervall har olika gränser, eftersom det gamla fältet inte kan representera intervallet.
+Migrationen `ReplaceBudgetWithRange` konverterar de tidigare seedbudgetarna, tom text till okänd budget och icke-negativa heltal till exakta belopp. Annan budgettext måste hanteras manuellt innan uppgradering; migrationen avbryts annars utan att ta bort värdet. Säkerhetskopiera databasen före uppgradering. Återställning av migrationen stoppas om något intervall har olika gränser, eftersom det gamla fältet inte kan representera intervallet. Vid återställning av exakta belopp skrivs talet tillbaka som siffertext; tidigare visningsformat, exempelvis `$4 million`, återskapas inte.
 
 Migrationen `MakeMovieTitleUnique` avbryts om befintliga filmtitlar krockar enligt den nya titelregeln. Åtgärda sådana dubbletter manuellt innan migrationen körs; inga filmer tas bort automatiskt.
 
-Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. Alla API-anrop anger versionen i URL:en, till exempel `/api/v1/movies` eller `/api/v2/movies`; v1 är standardversionen i versionskonfigurationen, men URL-routen kräver ett versionssegment. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
+Med `https`-profilen är adressen `https://localhost:7228`. Swagger UI finns på `https://localhost:7228/swagger` när appen körs i Development. Välj V1 eller V2 i Swagger UI för att se respektive versions endpoints. JSON-dokumenten finns på `/swagger/v1/swagger.json` och `/swagger/v2/swagger.json`. API-routen kräver ett versionssegment, till exempel `/api/v1/movies` eller `/api/v2/movies`; anrop utan versionssegment, exempelvis `/api/movies`, ger `404 Not Found`. En okänd versionsroute, exempelvis `/api/v3/movies`, ger också `404 Not Found` eftersom ingen endpoint är registrerad för versionen. V1 är standardversionen i versionskonfigurationen, men den används inte för att skapa en route utan versionssegment. Om webbläsaren inte litar på utvecklingscertifikatet kan du köra `dotnet dev-certs https --trust`.
+
+Publika kontrakt, modeller, DTO:er och controller-actions har XML-dokumentation. Swagger läser XML-filerna från `MovieCore` och `MoviePresentation`, så sammanfattningar och DTO-fältbeskrivningar visas i OpenAPI-dokumenten.
 
 ## Datamodell
 
@@ -75,6 +77,7 @@ En film med genren `Documentary` får ha högst 10 olika skådespelare och en bu
 | GET | `/api/movies/{id}` | Hämta en film; stödjer valbar inläsning. |
 | GET | `/api/movies/{id}/details` | Hämta filmen med alla relaterade fält. Returnerar 404 om filmen saknas; `details` är null om filmen saknar detaljer. |
 | GET | `/api/movies/{movieId}/reviews` | Hämta filmens recensioner; 404 om filmen saknas. |
+| POST | `/api/movies/{movieId}/reviews` | Skapa en recension för filmen; filmens ID hämtas från routen. |
 | POST | `/api/movies` | Skapa en film. |
 | PUT | `/api/movies/{id}` | Uppdatera en film. |
 | PATCH | `/api/movies/{id}` | Uppdatera enskilda film- och detaljfält med JSON Patch. |
@@ -198,6 +201,8 @@ Content-Type: application/json
   "comment": "En bra film."
 }
 ```
+
+För `POST /api/movies/{movieId}/reviews` skickas `rating`, `reviewerName` och `comment`; filmens ID tas från routen och behöver inte finnas i body. Lyckat skapande returnerar `201 Created` med en länk till den skapade recensionen. Saknad film ger `404 ProblemDetails`.
 
 Betyg måste vara mellan 1 och 5. Skapande returnerar normalt `201 Created`, uppdatering och borttagning `204 No Content`, ogiltig indata `400 Bad Request` och saknade resurser `404 Not Found`.
 
