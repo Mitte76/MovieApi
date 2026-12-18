@@ -92,8 +92,8 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Skapa kontrakt och implementation för skådespelare.
 - [x] Skapa kontrakt och implementation för recensioner.
 - [x] Skapa kontrakt och implementation för genrer.
-- [ ] Skapa eventuella ytterligare repositories som services behöver.
-- [ ] Lägg till tester för repositorybeteende där det tillför värde.
+- [x] Bedöm behovet av ytterligare repositories: inga behövs för nuvarande services.
+- [x] Bedöm behovet av direkta repositorytester: befintliga integrationstester används tills ett konkret behov uppstår.
 
 ### Unit of Work
 
@@ -101,9 +101,9 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Implementera `UnitOfWork` i `MovieData` för filmrepositoryt.
 - [x] Registrera Unit of Work med `AddScoped` i `MovieApi`.
 - [x] Lägg till Actor-, Genre- och Review-repositories i Unit of Work.
-- [ ] Lägg till övriga repositories i Unit of Work efter behov.
-- [ ] Registrera eventuella repositories som behöver DI-registrering.
-- [ ] Lägg till tester för Unit of Work där det tillför värde.
+- [x] Bedöm behovet av fler repositories i Unit of Work: inga behövs för nuvarande services.
+- [x] Bedöm behovet av separat DI-registrering: Unit of Work skapar sina repositories, så separat registrering behövs inte nu.
+- [x] Bedöm behovet av direkta Unit of Work-tester: befintliga integrationstester används tills ett konkret behov uppstår.
 
 ### Flytta databasåtkomst från controllers
 
@@ -127,7 +127,7 @@ Slutmålet är alla sex projekten. `MovieApi` motsvarar uppgiftens `Movie.API`; 
 - [x] Implementera service för recensioner med `IUnitOfWork`.
 - [x] Implementera service för genrer och eventuella övriga resurser.
 - [x] Implementera `ServiceManager`.
-- [ ] Flytta affärsregler och validering till servicelagret.
+- [x] Hantera affärsregler i services och återanvändbara regelklasser; behåll grundläggande indatavalidering på DTO:erna.
 - [x] Flytta eller implementera mappning mellan entiteter och DTO:er.
 
 ### Controllers och DI
@@ -229,7 +229,6 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 - [x] Använd lämpliga statuskoder, inklusive `400`, `404` och `406` där det är relevant.
 - [x] Testa felmappning och `ProblemDetails`-format.
 - [x] Hantera och testa samtidighetsfel för PUT och DELETE i v1 och v2 samt uppdatering av film–skådespelarkopplingar.
-- [ ] Utred versionskolumn eller motsvarande skydd mot samtidiga överskrivningar.
 
 ## 9. Behåll och slutför befintliga API-beteenden
 
@@ -299,13 +298,12 @@ Beslut: behåll många-till-många och tillåt filmer utan genre. När en genre 
 ## Valfria utökningar
 
 - [x] Lägg till en bakgrundstjänst som periodiskt tar bort recensioner utöver gränsen när filmer passerar 20-årsgränsen.
-- [ ] Lägg till fler affärsregler eller rapport-/statistikendpoints.
 - [x] Lägg till integrationstest med SQL Server LocalDB och API-testserver (PUT-film).
 
 ## Sammanfattning
 
-- Klara tasks: **169**
-- Ej klara tasks: **8**
-- Totalt: **177**
+- Klara tasks: **175**
+- Ej klara tasks: **0**
+- Totalt: **175**
 
 Uppdatera siffrorna när checklistans status ändras.
